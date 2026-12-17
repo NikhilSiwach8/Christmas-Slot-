@@ -88,7 +88,20 @@ Smooth, multi-hue winter palette instead of a single colour. The scene is painte
 portrait crop `main-portrait.webp` for tall screens), drifting very slowly. During Aurora
 Night free spins it cross-fades to the pink aurora landscape (`aurora.webp`); Snowbound
 keeps the main scene. Two canvas layers of falling snow sit on top. Each board cell sits on
-the frosted ice tile (`game/assets/ui/tile.webp`). The machine is
+the frosted ice tile (`game/assets/ui/tile.webp`).
+
+Painted UI in `game/assets/ui/`, all nine-sliced with CSS `border-image` so corners keep their shape at any size:
+
+| Piece | Used for | Motion |
+|---|---|---|
+| `frame.webp` | Board frame | Light glint sweeps along the ice every 8 s; water drips from the two long icicles; sparkles on the snow cap; shifts to violet in Aurora Night; warm glow behind it during free spins |
+| `meter.webp` + `meter-snow.webp` | Snowdrift meter (vertical on desktop, slim bar on phones) | Snow rises with a bouncy ease and a bright surface line that bursts on each gain; glitter inside; the whole tube and its snowflake crown pulse when full |
+| `bar.webp` | Controls bar (desktop) | — |
+| `panel-wide.webp` | Banners, autoplay dialog, controls on phones | Drops in like a slab of ice and settles with a bounce |
+| `panel-tall.webp` | Free-spins display, rules page | Drops in |
+| `card-snow.webp`, `card-aurora.webp` | Bonus Buy options (price and spins go in the empty box) | Cards swing in, float, shine sweeps across them; snow falls inside the Snowbound globe; the Aurora Night x3 orb pulses with sparks; hover lifts and tilts |
+
+All of it stops under reduced-motion settings. The machine is
 frosted glass with a snow cap; each column carries its own faint tint (ice → mint → indigo →
 violet → orchid → rose). Every symbol uses its own gradient.
 

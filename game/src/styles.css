@@ -1,5 +1,5 @@
 :root {
-  --cell: clamp(46px, min(8.6vw, 11.6vh), 96px);
+  --cell: clamp(44px, min(8.2vw, 10.4vh), 94px);
   --gap: clamp(4px, 0.8vmin, 8px);
   --ink: #f8fafc;
   --ink-soft: #dbe4ff;
@@ -11,6 +11,18 @@
   --rose: #fda4af;
   --gold: #fcd34d;
   --aurora: linear-gradient(90deg, #67e8f9, #818cf8 35%, #e879f9 70%, #fb7185);
+  /* Painted UI art. Declared once so the single-file build embeds each image once. */
+  --tile: url(../assets/ui/tile.webp);
+  --frame-img: url(../assets/ui/frame.webp);
+  --panel-wide: url(../assets/ui/panel-wide.webp);
+  --panel-tall: url(../assets/ui/panel-tall.webp);
+  --bar-img: url(../assets/ui/bar.webp);
+  --meter-img: url(../assets/ui/meter.webp);
+  --meter-snow: url(../assets/ui/meter-snow.webp);
+  --card-snow: url(../assets/ui/card-snow.webp);
+  --card-aurora: url(../assets/ui/card-aurora.webp);
+  --ink-dark: #1e1b4b;
+  --ink-mid: #3730a3;
   --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
 }
 
@@ -63,62 +75,141 @@ body.fs-aurora .bg-aurora { opacity: 1; }
 .side-buttons .info-btn { flex: none; }
 .side-buttons .buy-btn { flex: 1 1 96px; }
 
+/* Painted tall panel, nine-sliced so it fits any size. */
 .panel {
-  background: linear-gradient(160deg, rgba(255,255,255,.2), rgba(165,180,252,.1) 55%, rgba(244,114,182,.12));
-  border: 1px solid var(--glass-line); border-radius: 18px; padding: 12px;
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 10px 30px rgba(15, 23, 72, .25);
+  border: solid transparent; border-width: 34px 18px 18px;
+  border-image: var(--panel-tall) 140 90 90 fill / 34px 18px 18px stretch;
+  padding: 0 4px 2px; color: var(--ink-dark);
+  filter: drop-shadow(0 12px 22px rgba(15, 23, 72, .4));
 }
+.panel:not([hidden]) { animation: dropIn .7s cubic-bezier(.2,.9,.3,1.2); }
 .label { display: block; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 8px; text-align: center; }
+.panel .label { color: var(--ink-mid); font-weight: 800; }
 
+/* Snowdrift: the painted ice tube. Its own painted snow is covered by dark glass,
+   then a snow layer cut from the same art rises with the count. */
 .drift { display: flex; flex-direction: column; align-items: center; }
+.drift .label, .drift-num { color: #fff; font-weight: 800; text-shadow: 0 2px 6px rgba(15, 23, 72, .85); }
+.drift .label { margin-bottom: 2px; }
 .drift-track {
-  width: 22px; height: clamp(120px, 26vh, 240px); border-radius: 12px; position: relative; overflow: hidden;
-  background: rgba(15, 23, 72, .35); border: 1px solid rgba(255,255,255,.35);
+  --fill: 0%;
+  position: relative; height: clamp(170px, 36vh, 320px); aspect-ratio: 212 / 760;
+  background: var(--meter-img) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 10px 18px rgba(15, 23, 72, .45));
+}
+.drift-glass, .drift-fill { position: absolute; left: 15.5%; right: 15%; top: 11.6%; bottom: 7.9%; border-radius: 50% / 9%; }
+.drift-glass {
+  background: linear-gradient(90deg, transparent 12%, rgba(255,255,255,.22) 20%, transparent 32%),
+    linear-gradient(180deg, rgba(36, 66, 168, .97), rgba(46, 52, 146, .97) 60%, rgba(70, 50, 150, .97));
+  box-shadow: inset 0 0 14px rgba(165, 180, 252, .55);
 }
 .drift-fill {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
-  background: linear-gradient(0deg, #e0f2fe, #a5b4fc 50%, #f0abfc);
-  box-shadow: 0 0 14px rgba(224, 242, 254, .9);
-  transition: height .45s cubic-bezier(.2, .9, .3, 1.2);
+  background: var(--meter-snow) center bottom / 100% 100% no-repeat;
+  clip-path: inset(calc(100% - var(--fill)) 0 0 0);
+  transition: clip-path .6s cubic-bezier(.2, .9, .3, 1.15);
 }
-.drift-fill.full { animation: pulse 0.6s ease-in-out infinite alternate; }
-.drift-num { margin-top: 8px; font-weight: 800; font-size: 13px; }
+.drift-fill::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(2px 2px at 30% 70%, #fff 60%, transparent), radial-gradient(1.6px 1.6px at 72% 84%, #fff 60%, transparent),
+    radial-gradient(2px 2px at 55% 42%, #fff 60%, transparent), radial-gradient(1.6px 1.6px at 22% 92%, #fff 60%, transparent),
+    radial-gradient(2px 2px at 64% 18%, #fff 60%, transparent);
+  animation: glitter 1.8s ease-in-out infinite alternate;
+}
+@keyframes glitter { from { opacity: .25; } to { opacity: 1; } }
+.drift-surface {
+  position: absolute; left: 17%; right: 17%; height: 7px; margin-bottom: -3px; pointer-events: none;
+  bottom: calc(7.9% + var(--fill) * .805); opacity: calc(var(--fill) * 100);
+  background: radial-gradient(ellipse at center, #fff 0%, rgba(224, 242, 254, .7) 40%, transparent 72%);
+  transition: bottom .6s cubic-bezier(.2, .9, .3, 1.15);
+}
+.drift-track.gain .drift-surface { animation: surfaceBurst .6s ease-out; }
+@keyframes surfaceBurst { 35% { transform: scale(1.5, 2.6); filter: brightness(1.8); } }
+.drift-star {
+  position: absolute; left: 50%; top: 4.2%; width: 34%; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0 12%, rgba(186, 230, 253, .6) 30%, transparent 66%);
+  mix-blend-mode: screen; animation: starIdle 3.2s ease-in-out infinite alternate;
+}
+@keyframes starIdle { from { opacity: .15; transform: scale(.8); } to { opacity: .55; transform: scale(1.05); } }
+.drift-track.full { animation: meterFull .7s ease-in-out infinite alternate; }
+.drift-track.full .drift-star { animation: starFull .7s ease-in-out infinite alternate; }
+@keyframes meterFull { to { filter: drop-shadow(0 0 14px rgba(240, 171, 252, .95)) drop-shadow(0 0 4px #fff) brightness(1.12); } }
+@keyframes starFull { from { opacity: .7; transform: scale(1) rotate(0); } to { opacity: 1; transform: scale(1.6) rotate(30deg); } }
+.drift-num { margin-top: 4px; font-size: 13px; }
 
-.fs-hud { text-align: left; }
-.fs-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
-.fs-row b { color: #fff; font-size: 16px; }
-.fs-row b.mult { font-size: 22px; background: linear-gradient(90deg, #fde68a, #fb7185); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fs-hud { text-align: left; min-width: 100%; }
+.fs-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; color: var(--ink-mid); margin-top: 4px; font-weight: 700; }
+.fs-row b { color: var(--ink-dark); font-size: 16px; }
+.fs-row b.mult { font-size: 22px; background: linear-gradient(90deg, #d97706, #db2777); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .fs-row b.bump { animation: bump .5s ease; }
 
 /* ---------------------------------------------------------------- frame + grid */
 .frame {
-  position: relative; padding: clamp(8px, 1.4vmin, 14px); border-radius: 26px;
-  background: linear-gradient(160deg, rgba(255,255,255,.22), rgba(186,230,253,.08) 40%, rgba(196,181,253,.10) 70%, rgba(251,113,133,.12));
-  border: 1.5px solid rgba(255,255,255,.45);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 0 0 6px rgba(255,255,255,.06), 0 24px 60px rgba(15, 23, 72, .45), inset 0 0 40px rgba(224, 242, 254, .15);
+  /* One frame unit = one source pixel of the painted frame at this board size. */
+  --fu: calc(var(--cell) / 203);
+  position: relative; isolation: isolate;
+  padding: calc(var(--fu) * 112) calc(var(--fu) * 92) calc(var(--fu) * 92);
 }
-.snowcap {
-  position: absolute; left: 10px; right: 10px; top: -14px; height: 26px; pointer-events: none; z-index: 3;
-  background:
-    radial-gradient(18px 14px at 10% 70%, #fff 98%, transparent 100%),
-    radial-gradient(26px 16px at 26% 60%, #fff 98%, transparent 100%),
-    radial-gradient(20px 13px at 44% 72%, #fff 98%, transparent 100%),
-    radial-gradient(30px 17px at 62% 58%, #fff 98%, transparent 100%),
-    radial-gradient(22px 14px at 80% 68%, #fff 98%, transparent 100%),
-    radial-gradient(16px 12px at 94% 74%, #fff 98%, transparent 100%),
-    linear-gradient(#fff, #fff) bottom / 100% 9px no-repeat;
-  filter: drop-shadow(0 3px 2px rgba(99, 102, 241, .35));
+/* Soft gold glow behind the board during free spins. */
+.frame::before {
+  content: ""; position: absolute; inset: 6% 4%; border-radius: 40px; z-index: -1; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 70px 26px rgba(253, 230, 138, .5), 0 0 140px 50px rgba(240, 171, 252, .35);
+  transition: opacity 1s;
 }
+.frame.free::before { opacity: 1; animation: freeGlow 2.4s ease-in-out infinite alternate; }
+@keyframes freeGlow { from { filter: brightness(.8); } to { filter: brightness(1.25); } }
+/* The painted ice frame, nine-sliced so the corner crystals never stretch. */
+.frame-art {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  border: solid transparent; border-width: calc(var(--fu) * 290) calc(var(--fu) * 330) calc(var(--fu) * 230);
+  border-image: var(--frame-img) 290 330 230 stretch;
+  filter: drop-shadow(0 14px 26px rgba(15, 23, 72, .45));
+  transition: filter 1.2s;
+}
+body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(0 14px 26px rgba(15, 23, 72, .45)); }
+/* Children sit in the frame's stretched middle: x is a fraction of the top edge, y is in source pixels. */
+/* Glint: a brightened copy of the frame, shown only through a moving diagonal band. */
+.frame-art .glint {
+  position: absolute; inset: calc(var(--fu) * -290) calc(var(--fu) * -330) calc(var(--fu) * -230);
+  border: solid transparent; border-width: calc(var(--fu) * 290) calc(var(--fu) * 330) calc(var(--fu) * 230);
+  border-image: var(--frame-img) 290 330 230 stretch;
+  filter: brightness(1.35) saturate(2) drop-shadow(0 0 5px #fff) drop-shadow(0 0 14px rgba(165, 243, 252, .95));
+  -webkit-mask: linear-gradient(105deg, transparent 42%, #000 50%, transparent 58%) 180% 0 / 260% 100% no-repeat;
+  mask: linear-gradient(105deg, transparent 42%, #000 50%, transparent 58%) 180% 0 / 260% 100% no-repeat;
+  animation: glint 8s ease-in-out 1.5s infinite;
+}
+@keyframes glint { 0%, 70% { -webkit-mask-position: 180% 0; mask-position: 180% 0; } 100% { -webkit-mask-position: -80% 0; mask-position: -80% 0; } }
+.frame-art .drip {
+  position: absolute; left: calc(var(--x) * 100%); top: calc((var(--y) - 290) * var(--fu) - 5px);
+  width: 7px; height: 9px; margin-left: -3.5px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 38% 32%, #fff, #bae6fd 55%, rgba(125, 211, 252, .7));
+  box-shadow: 0 0 6px rgba(186, 230, 253, .9);
+  opacity: 0; transform-origin: 50% 0; animation: drip 6s ease-in var(--d) infinite;
+}
+@keyframes drip {
+  0% { opacity: 0; transform: scale(.2); }
+  35% { opacity: 1; transform: scale(1); }
+  52% { opacity: 1; transform: translateY(2px) scale(.9, 1.2); }
+  72% { opacity: 0; transform: translateY(calc(var(--cell) * 1.4)) scale(.7, 1.4); }
+  100% { opacity: 0; }
+}
+.frame-art .spark {
+  position: absolute; left: calc(var(--x) * 100%); top: calc(-240 * var(--fu)); width: 18px; height: 18px; margin-left: -9px;
+  background: radial-gradient(circle, #fff 16%, transparent 22%), conic-gradient(from 45deg, transparent 0 10%, #fff 12% 13%, transparent 15% 35%, #fff 37% 38%, transparent 40% 60%, #fff 62% 63%, transparent 65% 85%, #fff 87% 88%, transparent 90%);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 72%); mask: radial-gradient(circle, #000 30%, transparent 72%);
+  opacity: 0; animation: capSpark 4.4s ease-in-out var(--d) infinite;
+}
+@keyframes capSpark { 0%, 60%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 75% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
 .grid {
   display: grid; grid-template-columns: repeat(6, var(--cell)); grid-template-rows: repeat(5, var(--cell));
   gap: var(--gap); position: relative; overflow: hidden; border-radius: 18px; padding: 2px;
+  background: linear-gradient(160deg, rgba(224,242,254,.24), rgba(165,180,252,.12) 50%, rgba(244,114,182,.16));
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 30px rgba(224, 242, 254, .2);
 }
 .cell {
   position: relative; border-radius: 16px;
   /* Each column carries its own hue, so the board sweeps ice → mint → lilac → rose. */
-  background: linear-gradient(var(--col-tint), var(--col-tint)), url(../assets/ui/tile.webp) center / 100% 100% no-repeat, rgba(12, 22, 52, .38);
+  background: linear-gradient(var(--col-tint), var(--col-tint)), var(--tile) center / 100% 100% no-repeat, rgba(12, 22, 52, .38);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
 }
 .cell[data-c="0"] { --col-tint: rgba(125, 211, 252, .14); }
@@ -141,7 +232,7 @@ body.fs-aurora .bg-aurora { opacity: 1; }
 .sym svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 4px rgba(30, 27, 75, .35)); overflow: visible; }
 
 .cell.win { z-index: 2; }
-.cell.win { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--glow, #bae6fd) 55%, transparent), transparent 72%), linear-gradient(var(--col-tint), var(--col-tint)), url(../assets/ui/tile.webp) center / 100% 100% no-repeat, rgba(12, 22, 52, .38); }
+.cell.win { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--glow, #bae6fd) 55%, transparent), transparent 72%), linear-gradient(var(--col-tint), var(--col-tint)), var(--tile) center / 100% 100% no-repeat, rgba(12, 22, 52, .38); }
 /* Each winning ("hot") symbol moves in its own way. */
 .cell.win:not(.shatter) .sym { animation: winGem .55s ease-in-out infinite alternate; }
 .cell.win:not(.shatter)[data-s="H1"] .sym { transform-origin: 50% 50%; animation: winFlake 1.2s linear infinite; }
@@ -230,12 +321,11 @@ body.fs-aurora .bg-aurora { opacity: 1; }
 @keyframes callout { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.6); } 18% { opacity: 1; transform: translate(-50%,-50%) scale(1.05); } 80% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 100% { opacity: 0; transform: translate(-50%,-60%) scale(.95); } }
 
 .frame.blizzard::after {
-  content: ""; position: absolute; inset: 0; border-radius: 26px; pointer-events: none; z-index: 5;
+  content: ""; position: absolute; inset: calc(var(--fu) * 112) calc(var(--fu) * 92) calc(var(--fu) * 92); border-radius: 18px; pointer-events: none; z-index: 5;
   background: repeating-linear-gradient(115deg, rgba(255,255,255,0) 0 18px, rgba(255,255,255,.5) 18px 22px);
   background-size: 200% 200%; animation: storm .9s linear 2; mix-blend-mode: screen;
 }
 @keyframes storm { from { background-position: 0 0; opacity: .2; } 50% { opacity: .9; } to { background-position: -200px 120px; opacity: 0; } }
-.frame.free { border-color: rgba(253, 230, 138, .8); box-shadow: 0 0 0 6px rgba(253,230,138,.12), 0 24px 60px rgba(15,23,72,.45), 0 0 50px rgba(240, 171, 252, .35); }
 
 /* ---------------------------------------------------------------- side buttons */
 .buy-btn {
@@ -298,10 +388,11 @@ body.fs-aurora .bg-aurora { opacity: 1; }
 /* ---------------------------------------------------------------- controls */
 .controls {
   display: flex; align-items: center; justify-content: center; gap: clamp(10px, 2vw, 26px);
-  padding: 10px clamp(14px, 2.4vw, 30px); border-radius: 999px;
-  background: linear-gradient(90deg, rgba(15,23,72,.55), rgba(49,46,129,.5) 50%, rgba(112,26,117,.45));
-  border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 14px 40px rgba(15,23,72,.35);
+  /* Painted ice bar, nine-sliced. */
+  border: solid transparent; border-width: 34px 44px 20px;
+  border-image: var(--bar-img) 100 130 60 fill / 34px 44px 20px stretch;
+  padding: 0 clamp(4px, 1.4vw, 16px);
+  filter: drop-shadow(0 14px 26px rgba(15, 23, 72, .45));
 }
 .stat { display: flex; flex-direction: column; align-items: center; min-width: 78px; }
 .stat span { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
@@ -314,7 +405,7 @@ body.fs-aurora .bg-aurora { opacity: 1; }
   background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35);
 }
 .spin {
-  position: relative; width: clamp(64px, 9vmin, 86px); height: clamp(64px, 9vmin, 86px); border-radius: 50%;
+  position: relative; margin: -18px 0 -6px; width: clamp(64px, 9vmin, 86px); height: clamp(64px, 9vmin, 86px); border-radius: 50%;
   display: grid; place-items: center; color: #312e81; isolation: isolate;
   box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 10px 30px rgba(99, 102, 241, .55);
   transition: transform .15s;
@@ -350,37 +441,116 @@ body.fs-aurora .bg-aurora { opacity: 1; }
   backdrop-filter: blur(4px);
 }
 .overlay[hidden] { display: none; }
+/* Painted wide panel for banners and dialogs; it drops in like a slab of ice. */
 .banner-card, .modal {
-  text-align: center; max-width: 520px; width: 100%; padding: 28px 26px; border-radius: 28px;
-  background: linear-gradient(160deg, rgba(224,242,254,.22), rgba(167,139,250,.2) 55%, rgba(251,113,133,.2));
-  border: 1.5px solid rgba(255,255,255,.55); box-shadow: 0 30px 80px rgba(10,15,46,.6);
-  animation: popIn .45s cubic-bezier(.2,.9,.3,1.25);
+  text-align: center; max-width: 540px; width: 100%; padding: 4px 22px 12px; color: var(--ink-dark);
+  border: solid transparent; border-width: 50px 44px 30px;
+  border-image: var(--panel-wide) 110 120 70 fill / 50px 44px 30px stretch;
+  filter: drop-shadow(0 26px 40px rgba(10, 15, 46, .6));
+  animation: dropIn .75s cubic-bezier(.2, .9, .3, 1.15);
 }
-.modal.wide { max-width: 760px; max-height: 86vh; overflow: auto; text-align: left; }
+.modal.wide {
+  max-width: 760px; max-height: 86vh; overflow: auto; text-align: left;
+  border-width: 64px 30px 30px; border-image: var(--panel-tall) 140 90 90 fill / 64px 30px 30px stretch;
+}
 .modal h2, .banner-card h2 { margin: 0 0 10px; text-align: center; }
 .banner-card h2 {
-  font-size: clamp(34px, 7vmin, 60px); font-weight: 900; text-transform: uppercase; letter-spacing: .05em;
-  background: linear-gradient(180deg, #fff, #bae6fd 45%, #f0abfc); -webkit-background-clip: text; background-clip: text; color: transparent;
+  font-size: clamp(34px, 7vmin, 60px); font-weight: 900; text-transform: uppercase; letter-spacing: .05em; line-height: 1.05;
+  background: linear-gradient(180deg, #1d4ed8, #6d28d9 55%, #be185d); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 #fff) drop-shadow(0 0 10px rgba(255, 255, 255, .8));
 }
-.banner-kicker { margin: 0; letter-spacing: .3em; text-transform: uppercase; font-size: 12px; color: var(--ink-soft); }
+.banner-kicker { margin: 10px 0 0; letter-spacing: .3em; text-transform: uppercase; font-size: 12px; font-weight: 800; color: var(--ink-mid); }
+#banner-text { color: #312e81; }
+@keyframes dropIn {
+  0% { opacity: 0; transform: translateY(-55vh) rotate(-3deg); }
+  55% { opacity: 1; transform: translateY(14px) rotate(1deg); }
+  75% { transform: translateY(-5px) rotate(-.4deg); }
+  100% { transform: none; }
+}
 @keyframes popIn { from { transform: scale(.7); opacity: 0; } }
 .primary {
   margin-top: 14px; padding: 12px 30px; border-radius: 999px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
   background: linear-gradient(90deg, #67e8f9, #a78bfa 50%, #f472b6); color: #1e1b4b; box-shadow: 0 8px 24px rgba(167,139,250,.5);
 }
-.ghost { margin-top: 16px; padding: 8px 22px; border-radius: 999px; border: 1px solid rgba(255,255,255,.5); display: block; margin-inline: auto; }
-.buy-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.buy-card {
-  display: flex; flex-direction: column; gap: 6px; padding: 18px 14px; border-radius: 20px; text-align: center;
-  border: 1.5px solid rgba(255,255,255,.6); transition: transform .15s;
+.ghost { margin-top: 16px; padding: 8px 22px; border-radius: 999px; border: 1.5px solid rgba(55, 48, 163, .45); color: var(--ink-mid); font-weight: 800; display: block; margin-inline: auto; }
+/* Buy Bonus: the painted cards float on their own, no panel behind them. */
+.modal.buy { border: 0; border-image: none; filter: none; max-width: 820px; padding: 0; color: #fff; animation: none; }
+.modal.buy h2 {
+  font-size: clamp(26px, 5vmin, 40px); font-weight: 900; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 14px;
+  background: linear-gradient(180deg, #fff, #bae6fd 50%, #f0abfc); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(49, 46, 129, .6)) drop-shadow(0 0 16px rgba(186, 230, 253, .5));
+  animation: popIn .5s cubic-bezier(.2, .9, .3, 1.25);
 }
-.buy-card:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 0 24px rgba(255,255,255,.35); }
-.buy-card.buy-snow { background: linear-gradient(160deg, #38bdf8, #6366f1); }
-.buy-card.buy-aurora { background: linear-gradient(160deg, #a78bfa, #db2777 60%, #f59e0b); }
-.buy-card b { font-size: 20px; }
-.buy-card span { font-size: 12px; opacity: .9; }
-.buy-card em { font-style: normal; font-weight: 900; font-size: 18px; margin-top: 6px; }
-.buy-card:disabled { opacity: .45; cursor: not-allowed; }
+.modal.buy .ghost { color: #fff; border-color: rgba(255,255,255,.6); }
+.buy-options { display: flex; gap: clamp(14px, 3vw, 40px); justify-content: center; perspective: 1100px; }
+.buy-card {
+  position: relative; height: min(56vh, 460px); aspect-ratio: 511 / 780; padding: 0; flex: none;
+  background: var(--card-snow) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 18px 28px rgba(10, 15, 46, .6));
+  transition: transform .3s cubic-bezier(.2, .9, .3, 1.3), filter .3s;
+  animation: cardIn .8s cubic-bezier(.2, .9, .3, 1.15) backwards, cardFloat 3.4s ease-in-out .8s infinite alternate;
+}
+.buy-card.buy-aurora { background-image: var(--card-aurora); aspect-ratio: 480 / 780; animation-delay: .14s, 1.5s; }
+.buy-card:hover:not(:disabled), .buy-card:focus-visible { transform: translateY(-10px) rotateX(7deg) scale(1.04); filter: drop-shadow(0 28px 34px rgba(10, 15, 46, .6)) drop-shadow(0 0 22px rgba(186, 230, 253, .7)) brightness(1.06); }
+.buy-card.buy-aurora:hover:not(:disabled), .buy-card.buy-aurora:focus-visible { filter: drop-shadow(0 28px 34px rgba(10, 15, 46, .6)) drop-shadow(0 0 24px rgba(253, 230, 138, .75)) brightness(1.06); }
+.buy-card:active:not(:disabled) { transform: translateY(-4px) scale(.98); }
+.buy-card:disabled { cursor: not-allowed; filter: grayscale(.75) brightness(.65); animation: cardIn .8s backwards; }
+/* A light sweep clipped to each card's own silhouette. */
+.buy-card::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: var(--card-snow) center / 100% 100% no-repeat; mask: var(--card-snow) center / 100% 100% no-repeat;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.6) 49%, transparent 60%) 190% 0 / 280% 100% no-repeat;
+  animation: cardShine 5s ease-in-out 1s infinite;
+}
+.buy-card.buy-aurora::after { -webkit-mask-image: var(--card-aurora); mask-image: var(--card-aurora); animation-delay: 3.2s; }
+.buy-card:disabled::after { display: none; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(70px) rotateY(-40deg) scale(.8); } }
+@keyframes cardFloat { from { translate: 0 0; } to { translate: 0 -9px; } }
+@keyframes cardShine { 0%, 55% { background-position: 190% 0; } 100% { background-position: -90% 0; } }
+/* Text sits in the empty ice box at the bottom of each card. */
+.card-box {
+  position: absolute; left: 10%; right: 10%; top: 79.5%; height: 12.5%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; text-align: center;
+  color: #1e3a8a;
+}
+.buy-aurora .card-box { top: 78.5%; height: 14%; color: #fff; text-shadow: 0 2px 3px rgba(131, 24, 67, .7); }
+.buy-card { container-type: inline-size; }
+.card-box span { font-size: clamp(9px, 5.4cqw, 14px); font-weight: 800; white-space: nowrap; }
+.card-box em { font-style: normal; font-weight: 900; font-size: clamp(15px, 10cqw, 28px); font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Snow falling inside the Snowbound globe. */
+.card-fx { position: absolute; pointer-events: none; }
+.buy-snow .card-fx { left: 23%; top: 14%; width: 54%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+.buy-snow .card-fx i {
+  position: absolute; top: -6%; width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px #fff;
+  animation: globeSnow 3.6s linear infinite;
+}
+.buy-snow .card-fx i:nth-child(1) { left: 18%; animation-delay: -.4s; }
+.buy-snow .card-fx i:nth-child(2) { left: 34%; animation-delay: -2.1s; animation-duration: 4.4s; }
+.buy-snow .card-fx i:nth-child(3) { left: 52%; animation-delay: -1.2s; width: 3px; height: 3px; }
+.buy-snow .card-fx i:nth-child(4) { left: 66%; animation-delay: -3s; animation-duration: 3s; }
+.buy-snow .card-fx i:nth-child(5) { left: 80%; animation-delay: -.9s; width: 4px; height: 4px; animation-duration: 4s; }
+.buy-snow .card-fx i:nth-child(6) { left: 44%; animation-delay: -2.7s; width: 3px; height: 3px; }
+@keyframes globeSnow { 0% { top: -6%; transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 50% { transform: translateX(6px); } 85% { opacity: 1; } 100% { top: 78%; transform: translateX(-4px); opacity: 0; } }
+/* A pulsing glow and sparks around the Aurora Night x3 orb. */
+.buy-aurora .card-fx {
+  left: 30%; top: 14.7%; width: 40%; aspect-ratio: 1; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(253, 230, 138, .55), rgba(251, 191, 36, .22) 45%, transparent 70%);
+  animation: orbPulse 1.7s ease-in-out infinite alternate;
+}
+@keyframes orbPulse { from { opacity: .35; transform: scale(.92); } to { opacity: 1; transform: scale(1.12); } }
+.buy-aurora .card-fx i {
+  position: absolute; width: 12px; height: 12px; margin: -6px;
+  background: radial-gradient(circle, #fff 18%, transparent 24%), conic-gradient(from 45deg, transparent 0 10%, #fde68a 12% 13%, transparent 15% 35%, #fde68a 37% 38%, transparent 40% 60%, #fde68a 62% 63%, transparent 65% 85%, #fde68a 87% 88%, transparent 90%);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 72%); mask: radial-gradient(circle, #000 30%, transparent 72%);
+  opacity: 0; animation: capSpark 2.4s ease-in-out infinite;
+}
+.buy-aurora .card-fx i:nth-child(1) { left: 8%; top: 30%; }
+.buy-aurora .card-fx i:nth-child(2) { left: 88%; top: 22%; animation-delay: .4s; }
+.buy-aurora .card-fx i:nth-child(3) { left: 96%; top: 66%; animation-delay: .9s; }
+.buy-aurora .card-fx i:nth-child(4) { left: 4%; top: 74%; animation-delay: 1.3s; }
+.buy-aurora .card-fx i:nth-child(5) { left: 50%; top: -4%; animation-delay: 1.7s; }
+.buy-aurora .card-fx i:nth-child(6) { left: 60%; top: 100%; animation-delay: 2.1s; }
 .auto-options { display: flex; gap: 10px; justify-content: center; }
 .auto-options button { width: 60px; height: 44px; border-radius: 14px; font-weight: 900; background: linear-gradient(160deg, #67e8f9, #818cf8); color: #1e1b4b; }
 
@@ -395,19 +565,19 @@ body.fs-aurora .bg-aurora { opacity: 1; }
 
 /* info */
 .pay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
-.pay-item { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 14px; background: rgba(255,255,255,.08); }
+.pay-item { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 14px; background: rgba(255,255,255,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); }
 .pay-item .ico { width: 48px; height: 48px; flex: none; }
 .pay-item .ico img, .pay-item .ico svg { width: 100%; height: 100%; object-fit: contain; display: block; }
-.pay-item small { display: block; font-size: 11px; line-height: 1.45; color: var(--ink-soft); }
-.modal p, .modal li { line-height: 1.5; color: #eef2ff; }
-.modal h3 { margin: 18px 0 6px; background: var(--aurora); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pay-item small { display: block; font-size: 11px; line-height: 1.45; color: var(--ink-mid); }
+.modal p, .modal li { line-height: 1.5; color: #312e81; }
+.modal h3 { margin: 18px 0 6px; background: linear-gradient(90deg, #0e7490, #6d28d9 55%, #be185d); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* ---------------------------------------------------------------- small screens */
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  :root { --cell: clamp(42px, 14.2vw, 82px); }
+  :root { --cell: clamp(38px, 12.6vw, 78px); }
   .machine { flex-direction: column; gap: 8px; }
   .side { flex-direction: row; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 96vw; align-items: center; gap: 8px; }
-  .panel { padding: 8px 12px; border-radius: 14px; }
+  .panel { border-width: 26px 14px 12px; border-image-width: 26px 14px 12px; padding: 0 6px; }
   .side-left { order: 2; }
   .machine { position: relative; }
   .side-right { position: absolute; right: 0; bottom: calc(100% - 22px); width: auto; margin: 0; }
@@ -418,17 +588,34 @@ body.fs-aurora .bg-aurora { opacity: 1; }
   .side-buttons .buy-btn { flex: none; }
   .drift { flex-direction: row; gap: 8px; }
   .drift .label { margin: 0; }
-  .drift-track { width: clamp(70px, 26vw, 140px); height: 12px; }
+  /* On phones the meter lies down as a slim ice bar filled with the same snow. */
+  .drift-track {
+    width: clamp(90px, 30vw, 160px); height: 14px; aspect-ratio: auto; border-radius: 8px;
+    background: rgba(30, 41, 120, .7); box-shadow: inset 0 0 0 1.5px rgba(186, 230, 253, .75), 0 0 10px rgba(186, 230, 253, .35);
+  }
+  .drift-glass, .drift-surface, .drift-star { display: none; }
+  .drift-fill { inset: 0; border-radius: 8px; background-size: cover; clip-path: inset(0 calc(100% - var(--fill)) 0 0 round 8px); }
   .drift-num { margin: 0; white-space: nowrap; }
-  .drift-fill { top: 0; bottom: 0; height: auto !important; width: var(--w, 0%); right: auto; transition: width .45s; }
   .fs-hud:not([hidden]) { display: flex; gap: 10px; align-items: center; }
   .fs-hud .fs-row:last-child { display: none; }
   .fs-hud .fs-row { margin: 0; flex-direction: column; align-items: center; }
   .fs-hud .label { margin: 0; }
   .buy-btn { flex-direction: row; gap: 6px; padding: 10px 18px; width: auto; }
-  .controls { flex-wrap: wrap; border-radius: 26px; }
+  .controls {
+    flex-wrap: wrap; row-gap: 4px; border-width: 40px 26px 22px;
+    border-image: var(--panel-wide) 110 120 70 fill / 40px 26px 22px stretch;
+  }
+  .controls .stat span { color: var(--ink-mid); font-weight: 800; }
+  .controls .stat b { color: var(--ink-dark); }
+  .controls .win-stat b { color: #b45309; }
+  .controls .bet button, .controls .toggle { background: rgba(255,255,255,.55); border-color: rgba(55, 48, 163, .35); color: var(--ink-dark); }
+  .spin { margin: 0; }
+  .buy-options { gap: 10px; }
+  .buy-card { height: auto; width: min(44vw, 230px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .bg, .spin::before, #q-breathe, #q-cape, #q-hairback, #q-locks { animation: none; }
   .cell.win .sym, .cell.win .sym::after, .cell.land-scatter .sym { animation: none !important; }
+  .frame-art *, .buy-card, .buy-card::after, .card-fx, .card-fx i, .drift-fill::after, .drift-star, .drift-track.full,
+  .banner-card, .modal, .panel { animation: none !important; }
 }

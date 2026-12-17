@@ -26,9 +26,14 @@
           </button>
           <button class="info-btn" id="info-btn" aria-label="Paytable and rules">i</button>
         </div>
-        <div class="panel drift" title="Snowdrift: clear enough symbols in one spin and a Blizzard turns a low symbol Wild">
+        <div class="drift" title="Snowdrift: clear enough symbols in one spin and a Blizzard turns a low symbol Wild">
           <span class="label">Snowdrift</span>
-          <div class="drift-track"><div class="drift-fill" id="drift-fill"></div></div>
+          <div class="drift-track" id="drift-track">
+            <div class="drift-glass"></div>
+            <div class="drift-fill" id="drift-fill"></div>
+            <div class="drift-surface"></div>
+            <i class="drift-star" aria-hidden="true"></i>
+          </div>
           <span class="drift-num" id="drift-num">0 / 22</span>
         </div>
         <div class="panel fs-hud" id="fs-hud" hidden>
@@ -40,9 +45,16 @@
       </aside>
 
       <div class="frame">
-        <div class="snowcap" aria-hidden="true"></div>
         <div id="grid" class="grid" role="grid" aria-label="Slot grid, 6 columns by 5 rows"></div>
         <div id="fx" class="fx" aria-hidden="true"></div>
+        <div class="frame-art" aria-hidden="true">
+          <i class="glint"></i>
+          <i class="drip" style="--x:.1025;--y:157;--d:0s"></i>
+          <i class="drip" style="--x:.764;--y:146;--d:2.7s"></i>
+          <i class="spark" style="--x:.18;--d:.4s"></i>
+          <i class="spark" style="--x:.47;--d:1.9s"></i>
+          <i class="spark" style="--x:.83;--d:3.1s"></i>
+        </div>
         <div id="callout" class="callout" aria-live="polite"></div>
       </div>
 
@@ -88,14 +100,16 @@
   </div>
 
   <div class="overlay" id="buy-modal" hidden>
-    <div class="modal">
+    <div class="modal buy">
       <h2>Buy Bonus</h2>
       <div class="buy-options">
         <button class="buy-card buy-snow" data-buy="snow">
-          <b>Snowbound</b><span>10 free spins · multiplier starts x1</span><em id="price-snow"></em>
+          <i class="card-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></i>
+          <span class="card-box"><b class="sr">Snowbound</b><span>10 spins · x1 start</span><em id="price-snow"></em></span>
         </button>
         <button class="buy-card buy-aurora" data-buy="aurora">
-          <b>Aurora Night</b><span>12 free spins · multiplier starts x3 · more orbs</span><em id="price-aurora"></em>
+          <i class="card-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></i>
+          <span class="card-box"><b class="sr">Aurora Night</b><span>12 spins · x3 start</span><em id="price-aurora"></em></span>
         </button>
       </div>
       <button class="ghost" data-close>Cancel</button>

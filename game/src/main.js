@@ -204,9 +204,12 @@ function updateHud() {
 function setWin(v) { $('win').textContent = fmt(v); }
 function setDrift(cleared, mode) {
   const th = DRIFT_THRESHOLD[mode], pct = Math.min(cleared / th, 1) * 100;
-  const fill = $('drift-fill');
-  fill.style.height = `${pct}%`; fill.style.setProperty('--w', `${pct}%`);
-  fill.classList.toggle('full', pct >= 100);
+  const track = $('drift-track'), prev = parseFloat(track.style.getPropertyValue('--fill')) || 0;
+  track.style.setProperty('--fill', `${pct}%`);
+  track.classList.toggle('full', pct >= 100);
+  if (pct > prev && !reduceMotion) { // a little snow burst at the surface as it rises
+    track.classList.remove('gain'); void track.offsetWidth; track.classList.add('gain');
+  }
   $('drift-num').textContent = `${Math.min(cleared, th)} / ${th}`;
 }
 function bump(el, text) { el.textContent = text; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
