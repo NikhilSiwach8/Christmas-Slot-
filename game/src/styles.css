@@ -381,44 +381,66 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
 .info-btn:active { transform: scale(.92); }
 
 /* ---------------------------------------------------------------- the Snow Queen */
-.queen { position: relative; height: calc(var(--cell) * 4.7 + 30px); aspect-ratio: 240 / 400; }
+/* Painted poses share one 440×660 canvas; only the .on pose is visible. */
+.queen { position: relative; height: calc(var(--cell) * 4.9 + 30px); aspect-ratio: 2 / 3; }
 .queen.front { z-index: 11; }
-.queen svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 10px 18px rgba(30, 27, 75, .35)); }
-.queen svg * { transform-box: view-box; }
-#q-root, #q-breathe { transform-origin: 120px 388px; }
-#q-breathe { animation: qBreathe 3.4s ease-in-out infinite alternate; }
-#q-cape { transform-origin: 120px 160px; animation: qSway 4.6s ease-in-out infinite alternate; }
-#q-hairback { transform-origin: 120px 92px; animation: qHair 3.8s ease-in-out infinite alternate; }
-#q-locks { transform-origin: 120px 92px; animation: qHair 3.1s ease-in-out infinite alternate-reverse; }
-#q-armL { transform-origin: 96px 166px; }
-#q-armR { transform-origin: 144px 166px; }
-#q-staff { transform-origin: 77px 254px; }
-#q-head { transform-origin: 120px 150px; }
-#q-eyes { transform-origin: 120px 104px; }
-#q-orb { transform-origin: 77px 86px; animation: qGlow 2.2s ease-in-out infinite alternate; }
-#q-aura { transform-origin: 120px 210px; }
-#q-crown circle { animation: qTwinkle 2.6s ease-in-out infinite alternate; }
-@keyframes qBreathe { to { transform: scale(1.006, 1.014); } }
-@keyframes qSway { from { transform: skewX(-2.2deg); } to { transform: skewX(2.2deg); } }
-@keyframes qHair { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
-@keyframes qGlow { from { opacity: .45; } to { opacity: .85; } }
-@keyframes qTwinkle { to { opacity: .55; } }
+.q-body, .q-breathe { position: absolute; inset: 0; transform-origin: 50% 96%; }
+.q-breathe { animation: qBreathe 3.4s ease-in-out infinite alternate; }
+.q-body { animation: qIdleSway 6.5s ease-in-out infinite alternate; }
+.q-pose {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none;
+  opacity: 0; transition: opacity .2s ease-out;
+  filter: drop-shadow(0 10px 16px rgba(30, 27, 75, .35));
+}
+.q-pose.on { opacity: 1; }
+/* Soft floor shadow, scaled by hops. */
+.q-shadow {
+  position: absolute; left: 14%; right: 14%; bottom: 0; height: 6%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(30, 27, 75, .45), transparent);
+}
+/* Halo behind her for the bonus and the big wins. */
+.q-aura {
+  position: absolute; inset: -6% -14% 4%; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .75), rgba(165, 243, 252, .45) 35%, rgba(196, 181, 253, .3) 60%, transparent);
+  filter: blur(6px);
+}
+/* The staff crystal glows wherever it is in the current pose. */
+.q-glow {
+  position: absolute; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .9), rgba(165, 243, 252, .55) 40%, transparent);
+  mix-blend-mode: screen; animation: qGlow 2.2s ease-in-out infinite alternate;
+  transition: left .2s, top .2s, opacity .2s;
+}
+.q-glow.off { opacity: 0 !important; animation: none; }
+.queen.charged .q-glow { animation-duration: .5s; width: 34%; }
+@keyframes qBreathe { to { transform: scale(1.008, 1.016); } }
+@keyframes qIdleSway { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
+@keyframes qGlow { from { opacity: .35; scale: .85; } to { opacity: .85; scale: 1.1; } }
 .qfx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .qp { position: absolute; transform: translate(-50%, -50%); animation: qFly var(--t, 1s) cubic-bezier(.15,.7,.35,1) forwards; opacity: 0; }
 .qp svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 4px rgba(165, 243, 252, .9)); }
 .qp.spark { border-radius: 50%; background: radial-gradient(circle, #fff 20%, currentColor 55%, transparent 72%); }
 .qp.puff { border-radius: 50%; background: radial-gradient(circle, #fff, rgba(224, 242, 254, .4) 70%, transparent); }
+.qp.note {
+  display: grid; place-items: center; font: 700 18px/1 Georgia, serif; color: #e0e7ff;
+  text-shadow: 0 0 6px rgba(165, 243, 252, .95), 0 1px 2px rgba(55, 48, 163, .6);
+}
 @keyframes qFly {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); }
   15% { opacity: 1; }
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(200deg) scale(.6); }
 }
-.qp.catch { width: 16px; height: 16px; color: #fff; animation: qCatch 1.6s ease-in forwards; }
+.qp.note { animation-name: qNote; }
+@keyframes qNote {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(-18deg) scale(.9); }
+}
+.qp.catch { width: 16px; height: 16px; color: #fff; animation: qCatch 1.3s ease-in forwards; }
 @keyframes qCatch {
-  0% { opacity: 0; transform: translate(-50%, -50%) rotate(0); }
+  0% { opacity: 0; transform: translate(-50%, calc(-50% + var(--fy))) rotate(0); }
   15% { opacity: 1; }
-  85% { opacity: 1; transform: translate(-50%, calc(-50% + var(--fall))) rotate(240deg) translateX(0); }
-  100% { opacity: 0; transform: translate(-50%, calc(-50% + var(--fall))) rotate(260deg) scale(1.6); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(260deg) scale(1.5); }
 }
 
 /* ---------------------------------------------------------------- controls */
@@ -664,7 +686,7 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
   .buy-card { height: auto; width: min(44vw, 230px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bg, #q-breathe, #q-cape, #q-hairback, #q-locks { animation: none; }
+  .bg, .q-breathe, .q-body, .q-glow { animation: none; }
   .cell.win .sym, .cell.win .sym::after, .cell.land-scatter .sym { animation: none !important; }
   .frame-art *, .buy-card, .buy-card::after, .card-fx, .card-fx i, .drift-fill::after, .drift-star, .drift-track.full,
   .banner-card, .modal, .panel, .logo-art, .logo-art::after, .logo-star, .buy-btn, .buy-btn::after, .spin, .spin-swirl, .toggle, .primary { animation: none !important; }

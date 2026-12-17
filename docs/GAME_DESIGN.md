@@ -52,27 +52,50 @@ pine's baked-in checkerboard was removed). Multiplier orbs stay code-drawn so th
 
 An original chibi Snow Queen stands to the right of the board (above its top-right corner on phones):
 silver-lilac hair, a tiara, a lilac-to-ice gown with a fur hem, a teal-to-violet cape and a crystal staff.
-She is pure SVG animated with CSS and the Web Animations API (`game/src/character.js`).
+She is 14 painted poses (`game/assets/queen/*.webp`, 440×660) stacked in one box and cross-faded per action;
+motion on top is CSS and the Web Animations API (`game/src/character.js`).
+Every pose shares one canvas with the feet on the same baseline, so a swap never jumps.
 
-- **Always:** breathing, blinking (sometimes double), cape and hair sway, a glowing staff crystal, a twinkling tiara.
-- **Random idle actions** every 3–7.5 s, never the same twice in a row: wave, look around, twirl the staff,
-  catch a falling snowflake, blow frost toward the board, hum and sway, tap the staff into the snow.
+| Pose file | Used for |
+|---|---|
+| `idle` | Resting pose |
+| `wave` | Wave, small win, end of the bow |
+| `look` (3/4 view from the turnaround sheet) | Look around |
+| `twirl` | Twirl the staff |
+| `flake` | Catch a snowflake |
+| `blow` | Blow frost toward the board |
+| `hum` | Hum and sway |
+| `tap` | Tap the staff into the snow |
+| `swirl` | Icicle Orb cast, wind-up for Blizzard, bonus and Epic |
+| `point` | Frost Touch |
+| `raise` | Blizzard, free spins triggered or bought |
+| `cheer` | Retrigger, Big / Mega win, end of bonus and Epic |
+| `epic` | Epic win |
+| `bow` | Bonus ends |
+
+- **Always:** breathing, a slow body sway, a soft floor shadow, a pulsing glow on the staff crystal that follows
+  the crystal in every pose, and sparkles drifting off it.
+- **On each pose change:** a short squash-and-settle so the swap reads as movement.
+- **Random idle actions** every 3–7 s, never the same twice in a row: wave, look around, twirl the staff,
+  catch a falling snowflake, blow frost toward the board, hum (music notes float up), tap the staff into the snow.
 - **Reactions** interrupt whatever she's doing:
 
 | Game event | Reaction |
 |---|---|
-| Small win | Nod and smile |
-| Icicle Orbs multiply a win | Staff crystal flares with sparkles |
+| Small win | Waves with a little hop |
+| Icicle Orbs multiply a win | Swirl pose, the crystal flares and sparkles |
 | Frost Touch | Points the staff at the board, ice sparks fly |
-| Blizzard | Swings the staff, snow gusts across the board |
-| Free spins triggered or bought | Steps in front of the overlay, raises the staff, light beam, aura, snow burst |
-| Retrigger | Jump and cheer |
-| Big / Mega win (20x+) | Both arms up, jumps, snow burst |
-| Epic win (100x+) | In front of the overlay: twirls, aura, light beam, repeated jumps and bursts |
-| Bonus ends | Bow and wave (or full celebration if the bonus paid 20x+) |
+| Blizzard | Winds up, raises the staff, snow gusts across the board |
+| Free spins triggered or bought | Steps in front of the overlay: swirl, staff raised with aura and snow bursts, then a cheer |
+| Retrigger | Jumping cheer |
+| Big / Mega win (20x+) | In front of the overlay: jumping cheer, aura, snow burst |
+| Epic win (100x+) | In front of the overlay: swirl, big jump with repeated bursts, aura, then a cheer |
+| Bonus ends | Curtsy, then wave (or full celebration if the bonus paid 20x+) |
 
-With reduced motion turned on, the idle actions stop and particle counts drop.
+With reduced motion turned on, the idle actions and looping motion stop and particle counts drop; reactions still change pose.
 `queen.perform(name)` plays any action by name.
+The expression sheet and the other turnaround views are not used: the expressions are a different crop from the poses,
+so a face swap would not line up.
 
 ## How it differs from Hand of Anubis-style games
 
