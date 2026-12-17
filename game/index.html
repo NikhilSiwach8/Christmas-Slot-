@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Frostfall</title>
+  <meta name="claude:search" content="Frostfall is a snowy winter cluster-pays slot game played with demo credits on a 6 by 5 grid. Spin to land clusters of ice crystals, snowflakes, pines, bells and crowns that shatter and tumble, with multiplier orbs, wilds, a Blizzard meter and two free-spin bonuses. It is drawn under an aurora night sky with falling snow, in smooth ice blue, mint, lilac and rose colours." />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div>
+    <div class="moon"></div>
+  </div>
+  <canvas id="snow-back" aria-hidden="true"></canvas>
+  <svg class="land" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+      <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0e7ff"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
+      <linearGradient id="m3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbeafe"/></linearGradient>
+    </defs>
+    <path d="M0 220 L140 120 L230 180 L380 60 L520 170 L640 110 L780 190 L930 70 L1080 170 L1200 110 L1330 180 L1440 130 L1440 400 L0 400 Z" fill="url(#m1)" opacity=".55"/>
+    <path d="M0 290 Q180 220 360 270 T720 260 T1080 250 T1440 270 L1440 400 L0 400 Z" fill="url(#m2)" opacity=".85"/>
+    <path d="M0 340 Q240 300 480 330 T960 320 T1440 330 L1440 400 L0 400 Z" fill="url(#m3)"/>
+  </svg>
+
+  <main class="stage">
+    <header class="logo">
+      <h1>Frostfall</h1>
+      <p>Clusters of the Snow Queen</p>
+    </header>
+
+    <section class="machine">
+      <aside class="side side-left">
+        <div class="panel drift" title="Snowdrift: clear enough symbols in one spin and a Blizzard turns a low symbol Wild">
+          <span class="label">Snowdrift</span>
+          <div class="drift-track"><div class="drift-fill" id="drift-fill"></div></div>
+          <span class="drift-num" id="drift-num">0 / 22</span>
+        </div>
+        <div class="panel fs-hud" id="fs-hud" hidden>
+          <span class="label" id="fs-name">Snowbound</span>
+          <div class="fs-row"><span>Spins left</span><b id="fs-left">10</b></div>
+          <div class="fs-row"><span>Multiplier</span><b id="fs-mult" class="mult">x1</b></div>
+          <div class="fs-row"><span>Bonus win</span><b id="fs-win">0.00</b></div>
+        </div>
+      </aside>
+
+      <div class="frame">
+        <div class="snowcap" aria-hidden="true"></div>
+        <div id="grid" class="grid" role="grid" aria-label="Slot grid, 6 columns by 5 rows"></div>
+        <div id="fx" class="fx" aria-hidden="true"></div>
+        <div id="callout" class="callout" aria-live="polite"></div>
+      </div>
+
+      <aside class="side side-right">
+        <button class="buy-btn" id="buy-btn">
+          <span>Buy</span><b>Bonus</b>
+        </button>
+        <button class="info-btn" id="info-btn" aria-label="Paytable and rules">i</button>
+      </aside>
+    </section>
+
+    <footer class="controls">
+      <div class="stat"><span>Balance</span><b id="balance">1,000.00</b></div>
+      <div class="bet">
+        <button id="bet-down" aria-label="Lower bet">−</button>
+        <div class="stat"><span>Bet</span><b id="bet">1.00</b></div>
+        <button id="bet-up" aria-label="Raise bet">+</button>
+      </div>
+      <button class="spin" id="spin" aria-label="Spin (Space)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1-7.4 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M3 4v6h6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="toggles">
+        <button id="turbo" class="toggle" aria-pressed="false">Turbo</button>
+        <button id="auto" class="toggle" aria-pressed="false">Auto</button>
+      </div>
+      <div class="stat win-stat"><span>Win</span><b id="win">0.00</b></div>
+    </footer>
+  </main>
+
+  <canvas id="snow-front" aria-hidden="true"></canvas>
+
+  <div class="overlay" id="banner" hidden>
+    <div class="banner-card">
+      <p class="banner-kicker" id="banner-kicker"></p>
+      <h2 id="banner-title"></h2>
+      <p id="banner-text"></p>
+      <button id="banner-go" class="primary">Continue</button>
+    </div>
+  </div>
+
+  <div class="overlay bigwin" id="bigwin" hidden>
+    <div class="bigwin-inner">
+      <p id="bigwin-tier">BIG WIN</p>
+      <b id="bigwin-amt">0.00</b>
+    </div>
+  </div>
+
+  <div class="overlay" id="buy-modal" hidden>
+    <div class="modal">
+      <h2>Buy Bonus</h2>
+      <div class="buy-options">
+        <button class="buy-card snow" data-buy="snow">
+          <b>Snowbound</b><span>10 free spins · multiplier starts x1</span><em id="price-snow"></em>
+        </button>
+        <button class="buy-card aurora" data-buy="aurora">
+          <b>Aurora Night</b><span>12 free spins · multiplier starts x3 · more orbs</span><em id="price-aurora"></em>
+        </button>
+      </div>
+      <button class="ghost" data-close>Cancel</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="info-modal" hidden>
+    <div class="modal wide">
+      <h2>How Frostfall works</h2>
+      <div id="info-body"></div>
+      <button class="ghost" data-close>Close</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="auto-modal" hidden>
+    <div class="modal">
+      <h2>Autoplay</h2>
+      <p>Spins stop early on any free spins or a win of 50x or more.</p>
+      <div class="auto-options">
+        <button data-auto="10">10</button><button data-auto="25">25</button><button data-auto="50">50</button><button data-auto="100">100</button>
+      </div>
+      <button class="ghost" data-close>Cancel</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

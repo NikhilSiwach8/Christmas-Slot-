@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "dev": "esbuild --servedir=game --serve=5173",
+    "build": "node game/build.mjs",
+    "sim": "node game/sim.mjs",
+    "check:spec": "python3 -I .claude/skills/slot-mechanics-designer/scripts/check_mechanics_spec.py --input docs/mechanics_spec.json"
   },
   "dependencies": {
     "@slot-engine/core": "^0.4.0",
@@ -15,6 +18,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   },

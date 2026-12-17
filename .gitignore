@@ -1,5 +1,6 @@
 node_modules/
-dist/
+dist/*
+!dist/frostfall.html
 .env
 __pycache__/
 *.pyc

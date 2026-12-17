@@ -1,0 +1,67 @@
+# Frostfall: Clusters of the Snow Queen
+
+An original winter cluster-pays slot. It uses the same family of mechanics as
+cluster/tumble games with collected multipliers (the Hand of Anubis style),
+but with its own theme, art, features and math.
+
+## At a glance
+
+| | |
+|---|---|
+| Grid | 6 columns × 5 rows |
+| Wins | Clusters of 5+ matching symbols, touching up/down/left/right |
+| Simulated RTP | ≈ 96.2% (2M rounds, ±1.4% at 95%) |
+| Hit rate | 1 in 3.6 |
+| Max win | 10,000x bet (round ends) |
+| Free spins | Snowbound 1 in ~250, Aurora Night 1 in ~2,900 |
+| Bonus buy | Snowbound 77x, Aurora Night 134x |
+
+## Symbols
+
+| Symbol | Role | Colour |
+|---|---|---|
+| Ice Shard, Mint Crystal, Lilac Crystal, Rose Crystal | Low pays | ice blue → mint → lilac → rose |
+| Snowflake, Snowy Pine, Golden Bell, Snow Queen Crown | High pays | white-sky, emerald, gold, pink-violet |
+| Frost Rune | Wild, joins any cluster | aurora gradient |
+| Snowglobe | Scatter | red base, glass globe |
+| Icicle Orb | Multiplier x2–x100 | colour by value: ice, teal, violet, rose, gold |
+
+Paytable (x bet) by cluster size 5 / 8 / 10 / 12 / 15+ is in `game/src/engine.js` and the in-game info page.
+
+## Features
+
+1. **Avalanche.** Winning symbols shatter, the rest fall, new symbols drop in, repeat.
+2. **Icicle Orbs.** Orbs never shatter. When the avalanche ends with a win, all orb values on the grid are added and multiply the spin win.
+3. **Snowdrift → Blizzard** *(new)*. Every shattered symbol fills the meter. If it's full when the avalanche stops (22 base / 15 Snowbound / 14 Aurora), the most common crystal on the grid turns Wild and the avalanche restarts. Once per spin.
+4. **Frost Touch** *(new)*. 1 in 18 base spins: a connected patch of 5–8 cells freezes into one premium symbol before wins are counted.
+5. **Free spins.** 3 Snowglobes → *Snowbound*: 10 spins, persistent multiplier from x1. 4+ → *Aurora Night*: 12 spins, multiplier from x3, more and richer orbs. In both, orb sums on winning spins add to the persistent multiplier. 3+ Snowglobes in the bonus = +5 spins (40 max).
+
+## How it differs from Hand of Anubis-style games
+
+- Snowdrift meter and Blizzard wild conversion, a feature driven by how much a spin clears.
+- Frost Touch random premium patch in the base game.
+- Two bonuses chosen by scatter count, with different starting multipliers instead of separate mechanics.
+- Original winter art, palette and names; nothing taken from the reference game.
+
+## Visual direction
+
+Smooth, multi-hue winter palette instead of a single colour: a night sky fading from
+deep indigo through periwinkle and lilac to a rosy snow dawn, with teal and violet aurora
+bands, layered lilac and ice-blue mountains, and two layers of falling snow. The machine is
+frosted glass with a snow cap; each column carries its own faint tint (ice → mint → indigo →
+violet → orchid → rose). Every symbol uses its own gradient.
+
+## Files
+
+- `game/src/engine.js`: math model, the same code for the browser and the simulator; each round is a replayable event list.
+- `game/src/symbols.js`: SVG symbol art.
+- `game/src/main.js`, `game/src/styles.css`, `game/index.html`: front end.
+- `game/sim.mjs`: RTP simulation. `game/build.mjs`: single-file build.
+- `docs/mechanics_spec.json`: state graph, validated with the slot-mechanics-designer skill.
+
+## Not done yet
+
+- The RTP is from simulation, not certified. Stake Engine publishing needs books and lookup tables
+  generated with the Math SDK or `@slot-engine/core`, and an RGS-backed front end (`stake-engine` client).
+- No sound yet.
+- Max win (10,000x) was never reached in simulation (highest seen ≈ 2,100x), so its real odds are very long.
