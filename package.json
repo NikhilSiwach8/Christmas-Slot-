@@ -1,0 +1,26 @@
+{
+  "name": "christmas-slot",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@slot-engine/core": "^0.4.0",
+    "@slot-engine/lgs": "^0.1.2",
+    "@slot-engine/optimizer": "^0.2.0",
+    "@slot-engine/panel": "^0.3.0",
+    "stake-engine": "^0.1.32"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
