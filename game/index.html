@@ -8,21 +8,9 @@
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
-  <div class="sky" aria-hidden="true">
-    <div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div>
-    <div class="moon"></div>
-  </div>
+  <div class="bg bg-main" aria-hidden="true"></div>
+  <div class="bg bg-aurora" aria-hidden="true"></div>
   <canvas id="snow-back" aria-hidden="true"></canvas>
-  <svg class="land" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
-      <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0e7ff"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
-      <linearGradient id="m3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbeafe"/></linearGradient>
-    </defs>
-    <path d="M0 220 L140 120 L230 180 L380 60 L520 170 L640 110 L780 190 L930 70 L1080 170 L1200 110 L1330 180 L1440 130 L1440 400 L0 400 Z" fill="url(#m1)" opacity=".55"/>
-    <path d="M0 290 Q180 220 360 270 T720 260 T1080 250 T1440 270 L1440 400 L0 400 Z" fill="url(#m2)" opacity=".85"/>
-    <path d="M0 340 Q240 300 480 330 T960 320 T1440 330 L1440 400 L0 400 Z" fill="url(#m3)"/>
-  </svg>
 
   <main class="stage">
     <header class="logo">

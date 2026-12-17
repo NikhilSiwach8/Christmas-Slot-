@@ -83,16 +83,19 @@ With reduced motion turned on, the idle actions stop and particle counts drop.
 
 ## Visual direction
 
-Smooth, multi-hue winter palette instead of a single colour: a night sky fading from
-deep indigo through periwinkle and lilac to a rosy snow dawn, with teal and violet aurora
-bands, layered lilac and ice-blue mountains, and two layers of falling snow. The machine is
+Smooth, multi-hue winter palette instead of a single colour. The scene is painted art in
+`game/assets/bg/`: a moonlit valley with teal and violet aurora (`main.webp`, with a
+portrait crop `main-portrait.webp` for tall screens), drifting very slowly. During Aurora
+Night free spins it cross-fades to the pink aurora landscape (`aurora.webp`); Snowbound
+keeps the main scene. Two canvas layers of falling snow sit on top. Each board cell sits on
+the frosted ice tile (`game/assets/ui/tile.webp`). The machine is
 frosted glass with a snow cap; each column carries its own faint tint (ice → mint → indigo →
 violet → orchid → rose). Every symbol uses its own gradient.
 
 ## Files
 
 - `game/src/engine.js`: math model, the same code for the browser and the simulator; each round is a replayable event list.
-- `game/src/symbols.js`: SVG symbol art.
+- `game/src/symbols.js`: symbol art (painted images from `game/assets/symbols/`; orbs are still SVG).
 - `game/src/character.js`: the Snow Queen and her action system.
 - `game/src/main.js`, `game/src/styles.css`, `game/index.html`: front end.
 - `game/sim.mjs`: RTP simulation. `game/build.mjs`: single-file build.

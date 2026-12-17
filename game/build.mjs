@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, '..', 'dist');
 const js = await build({ entryPoints: [join(here, 'src/main.js')], bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', loader: { '.webp': 'dataurl' } });
-const css = await build({ entryPoints: [join(here, 'src/styles.css')], bundle: true, minify: true, write: false });
+const css = await build({ entryPoints: [join(here, 'src/styles.css')], bundle: true, minify: true, write: false, loader: { '.webp': 'dataurl' } });
 let html = readFileSync(join(here, 'index.html'), 'utf8');
 html = html
   .replace('<link rel="stylesheet" href="./src/styles.css" />', () => `<style>${css.outputFiles[0].text}</style>`)

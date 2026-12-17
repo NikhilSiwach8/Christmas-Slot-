@@ -314,6 +314,7 @@ async function playBonus(fs, auto) {
     `<b>${cfg.spins}</b> free spins. The multiplier starts at <b>x${cfg.startMult}</b> and every Icicle Orb on a winning spin adds to it for the rest of the bonus.`,
     'Start', auto ? 2600 : 0);
   frameEl.classList.add('free');
+  document.body.classList.add('fs-' + fs.kind);
   $('fs-hud').hidden = false;
   $('fs-name').textContent = cfg.name;
   $('fs-mult').textContent = `x${cfg.startMult}`;
@@ -335,6 +336,7 @@ async function playBonus(fs, auto) {
   await banner('Bonus complete', fmt(Math.min(fs.total, MAX_WIN) * b),
     `${fs.spins.length} spins played · final multiplier x${global}${fs.total >= MAX_WIN ? ' · <b>Max win reached!</b>' : ''}`,
     'Collect', auto ? 2600 : 0);
+  document.body.classList.remove('fs-' + fs.kind);
   $('fs-hud').hidden = true;
 }
 

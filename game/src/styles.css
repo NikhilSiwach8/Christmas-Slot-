@@ -30,25 +30,13 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* ---------------------------------------------------------------- scenery */
-.sky { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-.aurora {
-  position: absolute; width: 90vw; height: 38vh; border-radius: 50%;
-  filter: blur(60px); opacity: .5; mix-blend-mode: screen;
-  animation: drift 22s ease-in-out infinite alternate;
-}
-.a1 { top: -8vh; left: -10vw; background: linear-gradient(90deg, #2dd4bf, #60a5fa); }
-.a2 { top: 4vh; right: -20vw; background: linear-gradient(90deg, #a78bfa, #f472b6); animation-duration: 28s; opacity: .42; }
-.a3 { top: 18vh; left: 20vw; width: 60vw; height: 22vh; background: linear-gradient(90deg, #34d399, #818cf8); animation-duration: 34s; opacity: .3; }
-@keyframes drift {
-  from { transform: translate3d(0, 0, 0) rotate(-6deg) scaleX(1); }
-  to   { transform: translate3d(6vw, 3vh, 0) rotate(5deg) scaleX(1.15); }
-}
-.moon {
-  position: absolute; top: 7vh; right: 9vw; width: 9vmin; height: 9vmin; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff, #e0e7ff 60%, #c7d2fe);
-  box-shadow: 0 0 60px 18px rgba(224, 231, 255, .35);
-}
-.land { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 34vh; pointer-events: none; }
+/* Painted scenery. The Aurora Night image fades in over the main one during that bonus. */
+.bg { position: fixed; inset: -2%; pointer-events: none; background: #0b1530 center / cover no-repeat; }
+.bg-main { background-image: url(../assets/bg/main.webp); animation: kenburns 60s ease-in-out infinite alternate; }
+.bg-aurora { background-image: url(../assets/bg/aurora.webp); opacity: 0; transition: opacity 1.6s ease; animation: kenburns 50s ease-in-out infinite alternate-reverse; }
+body.fs-aurora .bg-aurora { opacity: 1; }
+@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.06) translate3d(-1%, -.5%, 0); } }
+@media (max-aspect-ratio: 4/5) { .bg-main { background-image: url(../assets/bg/main-portrait.webp); } }
 #snow-back, #snow-front { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #snow-front { z-index: 5; }
 
@@ -130,8 +118,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .cell {
   position: relative; border-radius: 16px;
   /* Each column carries its own hue, so the board sweeps ice → mint → lilac → rose. */
-  background: radial-gradient(circle at 50% 38%, rgba(255,255,255,.2), rgba(255,255,255,.04) 70%), var(--col-tint);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+  background: linear-gradient(var(--col-tint), var(--col-tint)), url(../assets/ui/tile.webp) center / 100% 100% no-repeat, rgba(12, 22, 52, .38);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
 }
 .cell[data-c="0"] { --col-tint: rgba(125, 211, 252, .14); }
 .cell[data-c="1"] { --col-tint: rgba(94, 234, 212, .12); }
@@ -153,7 +141,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .sym svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 4px rgba(30, 27, 75, .35)); overflow: visible; }
 
 .cell.win { z-index: 2; }
-.cell.win { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--glow, #bae6fd) 55%, transparent), transparent 72%), var(--col-tint); }
+.cell.win { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--glow, #bae6fd) 55%, transparent), transparent 72%), linear-gradient(var(--col-tint), var(--col-tint)), url(../assets/ui/tile.webp) center / 100% 100% no-repeat, rgba(12, 22, 52, .38); }
 /* Each winning ("hot") symbol moves in its own way. */
 .cell.win:not(.shatter) .sym { animation: winGem .55s ease-in-out infinite alternate; }
 .cell.win:not(.shatter)[data-s="H1"] .sym { transform-origin: 50% 50%; animation: winFlake 1.2s linear infinite; }
@@ -420,7 +408,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .machine { flex-direction: column; gap: 8px; }
   .side { flex-direction: row; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 96vw; align-items: center; gap: 8px; }
   .panel { padding: 8px 12px; border-radius: 14px; }
-  .moon { top: 3vh; right: 4vw; width: 7vmin; height: 7vmin; }
   .side-left { order: 2; }
   .machine { position: relative; }
   .side-right { position: absolute; right: 0; bottom: calc(100% - 22px); width: auto; margin: 0; }
@@ -442,6 +429,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .controls { flex-wrap: wrap; border-radius: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aurora, .spin::before, #q-breathe, #q-cape, #q-hairback, #q-locks { animation: none; }
+  .bg, .spin::before, #q-breathe, #q-cape, #q-hairback, #q-locks { animation: none; }
   .cell.win .sym, .cell.win .sym::after, .cell.land-scatter .sym { animation: none !important; }
 }
