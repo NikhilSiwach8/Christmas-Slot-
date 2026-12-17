@@ -101,7 +101,16 @@ Painted UI in `game/assets/ui/`, all nine-sliced with CSS `border-image` so corn
 | `panel-tall.webp` | Free-spins display, rules page | Drops in |
 | `card-snow.webp`, `card-aurora.webp` | Bonus Buy options (price and spins go in the empty box) | Cards swing in, float, shine sweeps across them; snow falls inside the Snowbound globe; the Aurora Night x3 orb pulses with sparks; hover lifts and tilts |
 
-All of it stops under reduced-motion settings. The machine is
+| `logo.webp` | Title (text kept for screen readers) | Floats; its glow breathes between ice blue and pink (drawn in CSS so it can move); a shine sweeps across the lettering; the snowflake twinkles |
+| `btn-buy.webp` | Buy Bonus button | Breathes and shines; tilts on hover; greys out while a round plays |
+| `btn-info.webp` | Rules button | Tips and grows on hover |
+| `btn-spin.webp`, `btn-spin-swirl.webp` | Spin button | Glow pulses between cyan and pink at rest; while a round plays the swirling art fades in and turns the way the arrow points |
+| `toggle-off.webp`, `toggle-on.webp` | Turbo, Auto, Start/Collect, Cancel, autoplay counts | Frosted when off, glowing when on, cross-fading between the two; the glowing state pulses |
+
+All of it stops under reduced-motion settings.
+
+The logo and pill art came with a painted checkerboard instead of transparency, and soft glows over it.
+The cut-out keeps only the solid art (a flood from the edges that stops at the art's outline or snow), and the glows are redrawn in CSS. The machine is
 frosted glass with a snow cap; each column carries its own faint tint (ice → mint → indigo →
 violet → orchid → rose). Every symbol uses its own gradient.
 

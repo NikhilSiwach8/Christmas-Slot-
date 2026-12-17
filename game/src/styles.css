@@ -1,5 +1,5 @@
 :root {
-  --cell: clamp(44px, min(8.2vw, 10.4vh), 94px);
+  --cell: clamp(44px, min(8.2vw, 10vh), 94px);
   --gap: clamp(4px, 0.8vmin, 8px);
   --ink: #f8fafc;
   --ink-soft: #dbe4ff;
@@ -21,6 +21,13 @@
   --meter-snow: url(../assets/ui/meter-snow.webp);
   --card-snow: url(../assets/ui/card-snow.webp);
   --card-aurora: url(../assets/ui/card-aurora.webp);
+  --logo-img: url(../assets/ui/logo.webp);
+  --btn-buy: url(../assets/ui/btn-buy.webp);
+  --btn-info: url(../assets/ui/btn-info.webp);
+  --btn-spin: url(../assets/ui/btn-spin.webp);
+  --btn-spin-swirl: url(../assets/ui/btn-spin-swirl.webp);
+  --pill-off: url(../assets/ui/toggle-off.webp);
+  --pill-on: url(../assets/ui/toggle-on.webp);
   --ink-dark: #1e1b4b;
   --ink-mid: #3730a3;
   --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
@@ -59,21 +66,39 @@ body.fs-aurora .bg-aurora { opacity: 1; }
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: clamp(6px, 1.6vh, 16px); padding: 10px;
 }
-.logo { text-align: center; line-height: 1; }
-.logo h1 {
-  margin: 0; font-size: clamp(30px, 6.4vh, 62px); font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
-  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 35%, #a5b4fc 65%, #f0abfc 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 3px 0 rgba(49, 46, 129, .55)) drop-shadow(0 0 18px rgba(186, 230, 253, .45));
+/* Painted logo. Its glow is drawn here (not painted) so it can breathe between ice blue and pink. */
+.logo { line-height: 0; }
+.logo-art {
+  position: relative; height: clamp(62px, 13vh, 132px); aspect-ratio: 1100 / 328;
+  background: var(--logo-img) center / contain no-repeat;
+  animation: logoFloat 5s ease-in-out infinite alternate, logoGlow 4s ease-in-out infinite alternate;
 }
-.logo p { margin: 4px 0 0; font-size: clamp(11px, 1.7vh, 15px); letter-spacing: .3em; text-transform: uppercase; color: var(--ink-soft); }
+/* A light sweep clipped to the lettering. */
+.logo-art::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: var(--logo-img) center / contain no-repeat; mask: var(--logo-img) center / contain no-repeat;
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.75) 50%, transparent 60%) 190% 0 / 260% 100% no-repeat;
+  animation: logoShine 6.5s ease-in-out 1s infinite;
+}
+.logo-star {
+  position: absolute; left: 94%; top: 17%; width: 18%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0 8%, rgba(165, 243, 252, .55) 24%, transparent 62%);
+  mix-blend-mode: screen; animation: logoStar 2.6s ease-in-out infinite alternate;
+}
+@keyframes logoFloat { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+@keyframes logoGlow {
+  from { filter: drop-shadow(0 0 10px rgba(103, 232, 249, .75)) drop-shadow(0 0 26px rgba(56, 189, 248, .45)); }
+  to { filter: drop-shadow(0 0 12px rgba(240, 171, 252, .8)) drop-shadow(0 0 28px rgba(192, 132, 252, .5)); }
+}
+@keyframes logoShine { 0%, 60% { background-position: 190% 0; } 100% { background-position: -90% 0; } }
+@keyframes logoStar { from { opacity: .35; transform: scale(.7) rotate(0); } to { opacity: 1; transform: scale(1.15) rotate(25deg); } }
 
 .machine { display: flex; align-items: center; gap: clamp(8px, 1.6vw, 20px); }
 .side { display: flex; flex-direction: column; gap: 12px; width: clamp(96px, 11vw, 150px); align-items: stretch; }
 .side-right { width: auto; align-self: flex-end; margin-bottom: -18px; }
 .side-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .side-buttons .info-btn { flex: none; }
-.side-buttons .buy-btn { flex: 1 1 96px; }
+.side-buttons .buy-btn { flex: 1 1 110px; }
 
 /* Painted tall panel, nine-sliced so it fits any size. */
 .panel {
@@ -329,20 +354,31 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
 
 /* ---------------------------------------------------------------- side buttons */
 .buy-btn {
-  width: 100%; padding: 14px 8px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; line-height: 1.05;
-  background: linear-gradient(160deg, #fde68a, #fb923c 45%, #e11d48);
-  border: 2px solid #fff7ed; box-shadow: 0 8px 24px rgba(190, 18, 60, .4), inset 0 2px 0 rgba(255,255,255,.6);
-  text-transform: uppercase; text-shadow: 0 2px 0 rgba(127, 29, 29, .45);
-  transition: transform .15s;
+  position: relative; width: 100%; aspect-ratio: 420 / 196;
+  background: var(--btn-buy) center / contain no-repeat;
+  filter: drop-shadow(0 8px 14px rgba(190, 18, 60, .4));
+  transition: transform .2s cubic-bezier(.2, .9, .3, 1.4), filter .2s;
+  animation: buyBreathe 2.4s ease-in-out infinite;
 }
-.buy-btn span { font-size: 12px; letter-spacing: .2em; }
-.buy-btn b { font-size: clamp(16px, 2.4vmin, 22px); }
-.buy-btn:hover:not(:disabled) { transform: translateY(-2px); }
-.buy-btn:disabled { opacity: .5; filter: saturate(.6); cursor: default; }
+.buy-btn::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: var(--btn-buy) center / contain no-repeat; mask: var(--btn-buy) center / contain no-repeat;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.8) 49%, transparent 60%) 190% 0 / 280% 100% no-repeat;
+  animation: cardShine 3.8s ease-in-out .6s infinite;
+}
+@keyframes buyBreathe { 0%, 100% { scale: 1; } 50% { scale: 1.045; } }
+.buy-btn:hover:not(:disabled) { transform: translateY(-3px) rotate(-2deg); filter: drop-shadow(0 12px 18px rgba(190, 18, 60, .5)) brightness(1.08); }
+.buy-btn:active:not(:disabled) { transform: scale(.95); }
+.buy-btn:disabled { cursor: default; filter: grayscale(.8) brightness(.75); animation: none; }
+.buy-btn:disabled::after { display: none; }
 .info-btn {
-  width: 44px; height: 44px; border-radius: 50%; font-weight: 900; font-size: 20px; font-style: italic;
-  background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(8px);
+  width: 48px; height: 48px; flex: none; border-radius: 50%;
+  background: var(--btn-info) center / contain no-repeat;
+  filter: drop-shadow(0 6px 10px rgba(30, 27, 75, .4));
+  transition: transform .25s cubic-bezier(.2, .9, .3, 1.5), filter .2s;
 }
+.info-btn:hover { transform: scale(1.1) rotate(-8deg); filter: drop-shadow(0 6px 10px rgba(30, 27, 75, .4)) drop-shadow(0 0 10px rgba(165, 243, 252, .8)); }
+.info-btn:active { transform: scale(.92); }
 
 /* ---------------------------------------------------------------- the Snow Queen */
 .queen { position: relative; height: calc(var(--cell) * 4.7 + 30px); aspect-ratio: 240 / 400; }
@@ -405,34 +441,49 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
   background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35);
 }
 .spin {
-  position: relative; margin: -18px 0 -6px; width: clamp(64px, 9vmin, 86px); height: clamp(64px, 9vmin, 86px); border-radius: 50%;
-  display: grid; place-items: center; color: #312e81; isolation: isolate;
-  box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 10px 30px rgba(99, 102, 241, .55);
-  transition: transform .15s;
+  position: relative; margin: -24px 0 -14px; flex: none;
+  width: clamp(80px, 11.5vmin, 108px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--btn-spin) center / contain no-repeat;
+  animation: spinIdle 2.8s ease-in-out infinite alternate;
+  transition: transform .2s cubic-bezier(.2, .9, .3, 1.5);
 }
-/* Ring and dome are both pseudo-elements inside an isolated button, so their
-   order never changes, even when hover or press transforms the button. */
-.spin::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: -1;
-  background: radial-gradient(circle at 35% 30%, #ffffff, #e0f2fe 45%, #c7d2fe 80%);
+/* While a round plays, the swirling art fades in and turns the way the arrow points. */
+.spin-swirl {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: var(--btn-spin-swirl) center / contain no-repeat;
+  opacity: 0; transition: opacity .25s;
 }
-.spin::before {
-  content: ""; position: absolute; inset: -6px; border-radius: 50%; z-index: -2;
-  background: conic-gradient(#67e8f9, #818cf8, #e879f9, #fb7185, #fde68a, #67e8f9);
-  animation: spinRing 6s linear infinite; filter: blur(1px);
-}
-.spin svg { width: 48%; height: 48%; transition: transform .5s; }
-.spin:hover { transform: scale(1.05); }
-.spin:active { transform: scale(.95); }
-.spin.busy svg { animation: spinRing .7s linear infinite; }
+.spin.busy .spin-swirl { opacity: 1; animation: swirl .9s linear infinite; }
+.spin:hover:not(:disabled) { transform: scale(1.07); }
+.spin:active:not(:disabled) { transform: scale(.93); }
 .spin:disabled { cursor: default; }
-@keyframes spinRing { to { transform: rotate(360deg); } }
-.toggles { display: flex; flex-direction: column; gap: 6px; }
-.toggle {
-  padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3);
+@keyframes swirl { to { transform: rotate(-360deg); } }
+@keyframes spinIdle {
+  from { filter: drop-shadow(0 8px 16px rgba(76, 29, 149, .45)) drop-shadow(0 0 6px rgba(103, 232, 249, .45)); }
+  to { filter: drop-shadow(0 8px 16px rgba(76, 29, 149, .45)) drop-shadow(0 0 16px rgba(240, 171, 252, .75)); }
 }
-.toggle[aria-pressed="true"] { background: linear-gradient(90deg, #67e8f9, #a78bfa); color: #1e1b4b; border-color: #fff; }
+@keyframes spinRing { to { transform: rotate(360deg); } }
+
+.toggles { display: flex; flex-direction: column; gap: 6px; }
+/* Pill buttons: frosted when off, glowing when on. The glowing art sits in a
+   pseudo-element so switching cross-fades instead of popping. */
+.toggle, .primary, .ghost, .auto-options button {
+  position: relative; isolation: isolate; border: 0; border-radius: 999px;
+  background: var(--pill-off) center / 100% 100% no-repeat;
+  font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-dark);
+  transition: transform .2s cubic-bezier(.2, .9, .3, 1.5), filter .2s, color .25s;
+}
+.toggle::before, .primary::before, .auto-options button::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 999px;
+  background: var(--pill-on) center / 100% 100% no-repeat; opacity: 0; transition: opacity .25s;
+}
+.toggle { width: 92px; aspect-ratio: 520 / 219; font-size: 12px; }
+.toggle[aria-pressed="true"], .primary, .auto-options button:hover { color: #fff; text-shadow: 0 1px 3px rgba(49, 46, 129, .8); }
+.toggle[aria-pressed="true"]::before, .primary::before, .auto-options button:hover::before { opacity: 1; }
+.toggle[aria-pressed="true"] { animation: pillOn 1.6s ease-in-out infinite alternate; }
+@keyframes pillOn { from { filter: drop-shadow(0 0 4px rgba(103, 232, 249, .7)); } to { filter: drop-shadow(0 0 12px rgba(232, 121, 249, .9)); } }
+.toggle:hover, .primary:hover, .ghost:hover, .auto-options button:hover { transform: scale(1.06); }
+.toggle:active, .primary:active, .ghost:active, .auto-options button:active { transform: scale(.94); }
 
 /* ---------------------------------------------------------------- overlays */
 .overlay {
@@ -469,10 +520,10 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
 }
 @keyframes popIn { from { transform: scale(.7); opacity: 0; } }
 .primary {
-  margin-top: 14px; padding: 12px 30px; border-radius: 999px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
-  background: linear-gradient(90deg, #67e8f9, #a78bfa 50%, #f472b6); color: #1e1b4b; box-shadow: 0 8px 24px rgba(167,139,250,.5);
+  margin-top: 14px; min-width: 170px; padding: 18px 34px; font-size: 15px;
+  animation: pillOn 1.6s ease-in-out infinite alternate;
 }
-.ghost { margin-top: 16px; padding: 8px 22px; border-radius: 999px; border: 1.5px solid rgba(55, 48, 163, .45); color: var(--ink-mid); font-weight: 800; display: block; margin-inline: auto; }
+.ghost { margin-top: 16px; min-width: 130px; padding: 13px 26px; font-size: 13px; display: block; margin-inline: auto; }
 /* Buy Bonus: the painted cards float on their own, no panel behind them. */
 .modal.buy { border: 0; border-image: none; filter: none; max-width: 820px; padding: 0; color: #fff; animation: none; }
 .modal.buy h2 {
@@ -481,7 +532,7 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
   filter: drop-shadow(0 3px 0 rgba(49, 46, 129, .6)) drop-shadow(0 0 16px rgba(186, 230, 253, .5));
   animation: popIn .5s cubic-bezier(.2, .9, .3, 1.25);
 }
-.modal.buy .ghost { color: #fff; border-color: rgba(255,255,255,.6); }
+.modal.buy .ghost { color: var(--ink-dark); }
 .buy-options { display: flex; gap: clamp(14px, 3vw, 40px); justify-content: center; perspective: 1100px; }
 .buy-card {
   position: relative; height: min(56vh, 460px); aspect-ratio: 511 / 780; padding: 0; flex: none;
@@ -552,7 +603,7 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
 .buy-aurora .card-fx i:nth-child(5) { left: 50%; top: -4%; animation-delay: 1.7s; }
 .buy-aurora .card-fx i:nth-child(6) { left: 60%; top: 100%; animation-delay: 2.1s; }
 .auto-options { display: flex; gap: 10px; justify-content: center; }
-.auto-options button { width: 60px; height: 44px; border-radius: 14px; font-weight: 900; background: linear-gradient(160deg, #67e8f9, #818cf8); color: #1e1b4b; }
+.auto-options button { width: 76px; aspect-ratio: 520 / 219; font-size: 15px; }
 
 .bigwin { background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, .25), rgba(10,15,46,.85)); }
 .bigwin-inner { text-align: center; animation: popIn .5s cubic-bezier(.2,.9,.3,1.3); }
@@ -583,8 +634,7 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
   .side-right { position: absolute; right: 0; bottom: calc(100% - 22px); width: auto; margin: 0; }
   .queen { height: clamp(110px, 17vh, 150px); }
   .logo { align-self: stretch; text-align: left; padding-left: 3vw; }
-  .logo h1 { font-size: clamp(26px, 8.6vw, 42px); }
-  .logo p { letter-spacing: .12em; font-size: 10px; }
+  .logo-art { height: auto; width: min(62vw, 320px); }
   .side-buttons .buy-btn { flex: none; }
   .drift { flex-direction: row; gap: 8px; }
   .drift .label { margin: 0; }
@@ -600,7 +650,7 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
   .fs-hud .fs-row:last-child { display: none; }
   .fs-hud .fs-row { margin: 0; flex-direction: column; align-items: center; }
   .fs-hud .label { margin: 0; }
-  .buy-btn { flex-direction: row; gap: 6px; padding: 10px 18px; width: auto; }
+  .buy-btn { width: 140px; }
   .controls {
     flex-wrap: wrap; row-gap: 4px; border-width: 40px 26px 22px;
     border-image: var(--panel-wide) 110 120 70 fill / 40px 26px 22px stretch;
@@ -608,14 +658,14 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
   .controls .stat span { color: var(--ink-mid); font-weight: 800; }
   .controls .stat b { color: var(--ink-dark); }
   .controls .win-stat b { color: #b45309; }
-  .controls .bet button, .controls .toggle { background: rgba(255,255,255,.55); border-color: rgba(55, 48, 163, .35); color: var(--ink-dark); }
-  .spin { margin: 0; }
+  .controls .bet button { background: rgba(255,255,255,.55); border-color: rgba(55, 48, 163, .35); color: var(--ink-dark); }
+  .spin { margin: -6px 0; }
   .buy-options { gap: 10px; }
   .buy-card { height: auto; width: min(44vw, 230px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bg, .spin::before, #q-breathe, #q-cape, #q-hairback, #q-locks { animation: none; }
+  .bg, #q-breathe, #q-cape, #q-hairback, #q-locks { animation: none; }
   .cell.win .sym, .cell.win .sym::after, .cell.land-scatter .sym { animation: none !important; }
   .frame-art *, .buy-card, .buy-card::after, .card-fx, .card-fx i, .drift-fill::after, .drift-star, .drift-track.full,
-  .banner-card, .modal, .panel { animation: none !important; }
+  .banner-card, .modal, .panel, .logo-art, .logo-art::after, .logo-star, .buy-btn, .buy-btn::after, .spin, .spin-swirl, .toggle, .primary { animation: none !important; }
 }

@@ -14,17 +14,16 @@
 
   <main class="stage">
     <header class="logo">
-      <h1>Frostfall</h1>
-      <p>Clusters of the Snow Queen</p>
+      <h1 class="sr">Frostfall</h1>
+      <p class="sr">Clusters of the Snow Queen</p>
+      <div class="logo-art" aria-hidden="true"><i class="logo-star"></i></div>
     </header>
 
     <section class="machine">
       <aside class="side side-left">
         <div class="side-buttons">
-          <button class="buy-btn" id="buy-btn">
-            <span>Buy</span><b>Bonus</b>
-          </button>
-          <button class="info-btn" id="info-btn" aria-label="Paytable and rules">i</button>
+          <button class="buy-btn" id="buy-btn" aria-label="Buy Bonus"></button>
+          <button class="info-btn" id="info-btn" aria-label="Paytable and rules"></button>
         </div>
         <div class="drift" title="Snowdrift: clear enough symbols in one spin and a Blizzard turns a low symbol Wild">
           <span class="label">Snowdrift</span>
@@ -70,9 +69,7 @@
         <div class="stat"><span>Bet</span><b id="bet">1.00</b></div>
         <button id="bet-up" aria-label="Raise bet">+</button>
       </div>
-      <button class="spin" id="spin" aria-label="Spin (Space)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1-7.4 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M3 4v6h6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
+      <button class="spin" id="spin" aria-label="Spin (Space)"><i class="spin-swirl" aria-hidden="true"></i></button>
       <div class="toggles">
         <button id="turbo" class="toggle" aria-pressed="false">Turbo</button>
         <button id="auto" class="toggle" aria-pressed="false">Auto</button>
