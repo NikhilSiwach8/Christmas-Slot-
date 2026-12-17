@@ -3,6 +3,7 @@ import {
   FROST_TOUCH_CHANCE, RETRIGGER_SPINS, playRound,
 } from './engine.js';
 import { SYMBOL_SVG, orbSvg, symbolSvg } from './symbols.js';
+import { Character } from './character.js';
 
 // ---------------------------------------------------------------- helpers
 const $ = (id) => document.getElementById(id);
@@ -58,6 +59,7 @@ snowfall($('snow-back'), 160, [0.8, 2.6], [0.35, 0.85]);
 snowfall($('snow-front'), 28, [2.5, 5], [0.5, 0.9]);
 
 // ---------------------------------------------------------------- grid DOM
+const queen = new Character($('queen'));
 const gridEl = $('grid'), fxEl = $('fx'), frameEl = document.querySelector('.frame');
 const cells = []; // cells[c][r] = { el, sym }
 for (let c = 0; c < COLS; c++) cells.push([]);
@@ -175,6 +177,7 @@ async function animateSpin(spin, fsCtx) {
 
   for (const ev of spin.events) {
     if (ev.type === 'frostTouch') {
+      queen.react('frostTouch');
       callout(`Frost Touch!<small>${SYMBOL_NAMES[ev.sym]} spreads</small>`, 0);
       for (const [c, r] of ev.cells) cells[c][r].el.classList.add('frosted');
       await wait(380);
@@ -199,12 +202,14 @@ async function animateSpin(spin, fsCtx) {
       await wait(120);
     } else if (ev.type === 'blizzard') {
       frameEl.classList.add('blizzard');
+      queen.react('blizzard');
       await callout(`Blizzard!<small>${SYMBOL_NAMES[ev.sym]} freeze into Wilds</small>`, 900);
       for (const [c, r] of ev.cells) { setCell(c, r, ev.grid[c][r]); cells[c][r].el.classList.add('to-wild'); }
       await wait(900);
       frameEl.classList.remove('blizzard');
     } else if (ev.type === 'orbs') {
       for (const o of ev.orbs) cells[o.c][o.r].el.classList.add('orb-hit');
+      queen.react('cast');
       if (ev.mode === 'base') {
         await callout(`Icicle Orbs x${ev.orbSum}`, 900);
       } else {
@@ -213,6 +218,8 @@ async function animateSpin(spin, fsCtx) {
       }
     }
   }
+  // Small wins get a nod; big ones are celebrated by bigWin().
+  if (spin.total > 0 && spin.total < 20 && !spin.events.some((e) => e.type === 'blizzard' || e.type === 'orbs')) queen.react('win');
   const end = (fsCtx ? fsCtx.after : spin.total) * b;
   if (spin.total > 0) setWin(fsCtx ? Math.min(end, MAX_WIN * b) : end);
   return spin.total;
@@ -235,6 +242,7 @@ function banner(kicker, title, text, button = 'Continue', autoMs = 0) {
 function bigWin(amount, x) {
   if (x < 20) return Promise.resolve();
   const tier = x >= 100 ? 'EPIC WIN' : x >= 50 ? 'MEGA WIN' : 'BIG WIN';
+  queen.react(x >= 100 ? 'epic' : 'bigWin');
   $('bigwin-tier').textContent = tier;
   $('bigwin').hidden = false;
   const amt = $('bigwin-amt');
@@ -273,10 +281,11 @@ async function playBonus(fs, auto) {
     $('fs-mult').textContent = `x${global}`;
     before = Math.min(s.runningTotal, MAX_WIN);
     $('fs-win').textContent = fmt(before * b);
-    if (s.retrigger) { await callout(`+${s.retrigger} Free Spins!`, 1200); bump($('fs-left'), s.spinsLeft); }
+    if (s.retrigger) { queen.react('cheer'); await callout(`+${s.retrigger} Free Spins!`, 1200); bump($('fs-left'), s.spinsLeft); }
     await wait(350);
   }
   frameEl.classList.remove('free');
+  queen.react(fs.total >= 20 ? 'bigWin' : 'bow');
   await banner('Bonus complete', fmt(Math.min(fs.total, MAX_WIN) * b),
     `${fs.spins.length} spins played · final multiplier x${global}${fs.total >= MAX_WIN ? ' · <b>Max win reached!</b>' : ''}`,
     'Collect', auto ? 2600 : 0);
@@ -296,10 +305,12 @@ async function play(buy) {
   if (round.base) {
     await animateSpin(round.base);
     if (round.fs) {
+      queen.react('bonus');
       await callout(`${round.base.scatters} Snowglobes!`, 1300);
       await bigWin(round.base.total * b, round.base.total);
     }
   }
+  if (buy) queen.react('bonus');
   if (round.fs) await playBonus(round.fs, state.autoLeft > 0);
 
   const won = round.total * b;

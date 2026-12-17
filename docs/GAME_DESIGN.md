@@ -36,6 +36,32 @@ Paytable (x bet) by cluster size 5 / 8 / 10 / 12 / 15+ is in `game/src/engine.js
 4. **Frost Touch** *(new)*. 1 in 18 base spins: a connected patch of 5–8 cells freezes into one premium symbol before wins are counted.
 5. **Free spins.** 3 Snowglobes → *Snowbound*: 10 spins, persistent multiplier from x1. 4+ → *Aurora Night*: 12 spins, multiplier from x3, more and richer orbs. In both, orb sums on winning spins add to the persistent multiplier. 3+ Snowglobes in the bonus = +5 spins (40 max).
 
+## The Snow Queen (character)
+
+An original chibi Snow Queen stands to the right of the board (above its top-right corner on phones):
+silver-lilac hair, a tiara, a lilac-to-ice gown with a fur hem, a teal-to-violet cape and a crystal staff.
+She is pure SVG animated with CSS and the Web Animations API (`game/src/character.js`).
+
+- **Always:** breathing, blinking (sometimes double), cape and hair sway, a glowing staff crystal, a twinkling tiara.
+- **Random idle actions** every 3–7.5 s, never the same twice in a row: wave, look around, twirl the staff,
+  catch a falling snowflake, blow frost toward the board, hum and sway, tap the staff into the snow.
+- **Reactions** interrupt whatever she's doing:
+
+| Game event | Reaction |
+|---|---|
+| Small win | Nod and smile |
+| Icicle Orbs multiply a win | Staff crystal flares with sparkles |
+| Frost Touch | Points the staff at the board, ice sparks fly |
+| Blizzard | Swings the staff, snow gusts across the board |
+| Free spins triggered or bought | Steps in front of the overlay, raises the staff, light beam, aura, snow burst |
+| Retrigger | Jump and cheer |
+| Big / Mega win (20x+) | Both arms up, jumps, snow burst |
+| Epic win (100x+) | In front of the overlay: twirls, aura, light beam, repeated jumps and bursts |
+| Bonus ends | Bow and wave (or full celebration if the bonus paid 20x+) |
+
+With reduced motion turned on, the idle actions stop and particle counts drop.
+`queen.perform(name)` plays any action by name.
+
 ## How it differs from Hand of Anubis-style games
 
 - Snowdrift meter and Blizzard wild conversion, a feature driven by how much a spin clears.
@@ -55,6 +81,7 @@ violet → orchid → rose). Every symbol uses its own gradient.
 
 - `game/src/engine.js`: math model, the same code for the browser and the simulator; each round is a replayable event list.
 - `game/src/symbols.js`: SVG symbol art.
+- `game/src/character.js`: the Snow Queen and her action system.
 - `game/src/main.js`, `game/src/styles.css`, `game/index.html`: front end.
 - `game/sim.mjs`: RTP simulation. `game/build.mjs`: single-file build.
 - `docs/mechanics_spec.json`: state graph, validated with the slot-mechanics-designer skill.

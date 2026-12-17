@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Frostfall</title>
-  <meta name="claude:search" content="Frostfall is a snowy winter cluster-pays slot game played with demo credits on a 6 by 5 grid. Spin to land clusters of ice crystals, snowflakes, pines, bells and crowns that shatter and tumble, with multiplier orbs, wilds, a Blizzard meter and two free-spin bonuses. It is drawn under an aurora night sky with falling snow, in smooth ice blue, mint, lilac and rose colours." />
+  <meta name="claude:search" content="Frostfall is a snowy winter cluster-pays slot game played with demo credits on a 6 by 5 grid, with an animated Snow Queen character beside the board who waves, twirls her staff and celebrates bonuses and big wins. Spin to land clusters of ice crystals, snowflakes, pines, bells and crowns that shatter and tumble, with multiplier orbs, wilds, a Blizzard meter and two free-spin bonuses. It is drawn under an aurora night sky with falling snow, in smooth ice blue, mint, lilac and rose colours." />
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
@@ -32,6 +32,12 @@
 
     <section class="machine">
       <aside class="side side-left">
+        <div class="side-buttons">
+          <button class="buy-btn" id="buy-btn">
+            <span>Buy</span><b>Bonus</b>
+          </button>
+          <button class="info-btn" id="info-btn" aria-label="Paytable and rules">i</button>
+        </div>
         <div class="panel drift" title="Snowdrift: clear enough symbols in one spin and a Blizzard turns a low symbol Wild">
           <span class="label">Snowdrift</span>
           <div class="drift-track"><div class="drift-fill" id="drift-fill"></div></div>
@@ -53,10 +59,7 @@
       </div>
 
       <aside class="side side-right">
-        <button class="buy-btn" id="buy-btn">
-          <span>Buy</span><b>Bonus</b>
-        </button>
-        <button class="info-btn" id="info-btn" aria-label="Paytable and rules">i</button>
+        <div class="queen" id="queen"></div>
       </aside>
     </section>
 
@@ -100,10 +103,10 @@
     <div class="modal">
       <h2>Buy Bonus</h2>
       <div class="buy-options">
-        <button class="buy-card snow" data-buy="snow">
+        <button class="buy-card buy-snow" data-buy="snow">
           <b>Snowbound</b><span>10 free spins · multiplier starts x1</span><em id="price-snow"></em>
         </button>
-        <button class="buy-card aurora" data-buy="aurora">
+        <button class="buy-card buy-aurora" data-buy="aurora">
           <b>Aurora Night</b><span>12 free spins · multiplier starts x3 · more orbs</span><em id="price-aurora"></em>
         </button>
       </div>
