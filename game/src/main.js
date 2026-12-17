@@ -2,7 +2,7 @@ import {
   COLS, ROWS, MAX_WIN, PAYTABLE, SYMBOL_NAMES, DRIFT_THRESHOLD, FS_CONFIG, BUY_PRICE,
   FROST_TOUCH_CHANCE, RETRIGGER_SPINS, playRound,
 } from './engine.js';
-import { SYMBOL_SVG, orbSvg, symbolSvg } from './symbols.js';
+import { SYMBOL_ART, artImg, orbSvg, symbolSvg } from './symbols.js';
 import { Character } from './character.js';
 
 // ---------------------------------------------------------------- helpers
@@ -80,6 +80,31 @@ function setCell(c, r, cell) {
   sym.innerHTML = symbolSvg(cell);
   el.setAttribute('aria-label', cell.s === 'M' ? `Icicle Orb x${cell.m}` : SYMBOL_NAMES[cell.s]);
   el.className = 'cell';
+  el.dataset.s = cell.s;
+  // The light sweep is masked to the symbol's own shape.
+  if (SYMBOL_ART[cell.s]) sym.style.setProperty('--img', `url("${SYMBOL_ART[cell.s]}")`);
+  else sym.style.removeProperty('--img');
+}
+
+// Snow dust where a symbol lands, plus a flash for the special symbols.
+const LAND_FLASH = { W: 'land-wild', S: 'land-scatter', M: 'land-orb' };
+function landFx(c, r, cell) {
+  const { el } = cells[c][r];
+  const flash = LAND_FLASH[cell.s];
+  if (flash) {
+    el.classList.add(flash);
+    setTimeout(() => el.classList.remove(flash), 900);
+  }
+  if (reduceMotion) return;
+  const { x, y } = rectIn(el), h = el.offsetHeight;
+  for (let i = 0; i < 3; i++) {
+    const p = document.createElement('i');
+    p.className = 'puff';
+    const side = i === 1 ? 0 : i === 0 ? -1 : 1;
+    p.style.cssText = `left:${x + side * h * 0.22}px;top:${y + h * 0.4}px;--dx:${side * (10 + Math.random() * 14)}px;--dy:${-6 - Math.random() * 10}px`;
+    fxEl.append(p);
+    setTimeout(() => p.remove(), 650);
+  }
 }
 
 // Draw a grid, dropping each cell from `fall[c][r]` rows above.
@@ -92,12 +117,21 @@ function renderGrid(grid, fall, stagger = 0) {
       const f = fall ? fall[c][r] : 0;
       if (!f) continue;
       const delay = (c * stagger + (ROWS - r) * 18) * speed();
-      const duration = (260 + f * 55) * speed();
+      const duration = (300 + f * 60) * speed();
       longest = Math.max(longest, delay + duration);
+      // Fall with a slight stretch and blur, squash on impact, then a small bounce.
       cells[c][r].sym.animate(
-        [{ transform: `translateY(${-f * s}px)` }, { transform: 'translateY(0)', offset: 0.82 }, { transform: 'translateY(-5px)', offset: 0.91 }, { transform: 'translateY(0)' }],
-        { duration, delay, easing: 'cubic-bezier(.45,.05,.6,1)', fill: 'backwards' },
+        [
+          { transform: `translateY(${-f * s}px) scale(.94, 1.08)`, filter: 'blur(1.2px)', easing: 'cubic-bezier(.55,0,1,.45)' },
+          { transform: 'translateY(0) scale(.95, 1.07)', filter: 'blur(0px)', offset: 0.68, easing: 'ease-out' },
+          { transform: 'translateY(0) scale(1.13, .85)', filter: 'blur(0px)', offset: 0.77, easing: 'ease-out' },
+          { transform: 'translateY(-8px) scale(.97, 1.04)', filter: 'blur(0px)', offset: 0.88, easing: 'ease-in' },
+          { transform: 'translateY(0) scale(1)', filter: 'blur(0px)' },
+        ],
+        { duration, delay, fill: 'backwards' },
       );
+      const cell = grid[c][r];
+      setTimeout(() => landFx(c, r, cell), delay + duration * 0.7);
     }
   }
   return new Promise((res) => setTimeout(res, longest + 30));
@@ -130,6 +164,17 @@ function shards(c, r, color) {
     p.style.cssText = `left:${x}px;top:${y}px;--c:${color};--dx:${Math.cos(ang) * d}px;--dy:${Math.sin(ang) * d}px`;
     fxEl.append(p);
     setTimeout(() => p.remove(), 700);
+  }
+}
+function twinkle(c, r, color) {
+  if (reduceMotion) return;
+  const { x, y } = rectIn(cells[c][r].el), h = cells[c][r].el.offsetHeight;
+  for (let i = 0; i < 3; i++) {
+    const p = document.createElement('i');
+    p.className = 'twinkle';
+    p.style.cssText = `left:${x + (Math.random() - 0.5) * h * 0.9}px;top:${y + (Math.random() - 0.5) * h * 0.9}px;--c:${color};animation-delay:${i * 180 + Math.random() * 120}ms`;
+    fxEl.append(p);
+    setTimeout(() => p.remove(), 1400);
   }
 }
 function tag(text, positions) {
@@ -192,6 +237,7 @@ async function animateSpin(spin, fsCtx) {
       }
       for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!inWin.has(c * ROWS + r)) cells[c][r].el.classList.add('dim');
       for (const w of ev.wins) tag(`${w.size}× ${fmt(w.pay * b)}`, w.cells);
+      for (const w of ev.wins) for (const [c, r] of w.cells) twinkle(c, r, GLOW[w.sym]);
       shown += ev.win * b;
       setWin(shown);
       await wait(state.turbo ? 700 : 950);
@@ -333,7 +379,7 @@ function stopAuto() { state.autoLeft = 0; $('auto').textContent = 'Auto'; $('aut
 // ---------------------------------------------------------------- info page
 function buildInfo() {
   const sizes = [5, 8, 10, 12, 15];
-  const icon = (s) => `<div class="ico">${SYMBOL_SVG[s]}</div>`;
+  const icon = (s) => `<div class="ico">${artImg(s)}</div>`;
   const pays = Object.keys(PAYTABLE).reverse().map((s) => `
     <div class="pay-item">${icon(s)}<div><b>${SYMBOL_NAMES[s]}</b>
       <small>${sizes.map((n) => `${n}${n === 15 ? '+' : ''}: ${PAYTABLE[s][Math.min(n, 15) - 5]}x`).join('<br>')}</small></div></div>`).join('');
@@ -378,6 +424,15 @@ addEventListener('keydown', (e) => {
   e.preventDefault();
   play();
 });
+
+// Between spins, a random symbol catches the light now and then.
+setInterval(() => {
+  if (state.busy || document.hidden || reduceMotion) return;
+  const { el } = cells[Math.floor(Math.random() * COLS)][Math.floor(Math.random() * ROWS)];
+  if (el.dataset.s === 'M' || el.classList.contains('glint')) return;
+  el.classList.add('glint');
+  setTimeout(() => el.classList.remove('glint'), 1100);
+}, 1300);
 
 // Keep balance and bet across page reloads where the host supports it.
 const hot = window.claude?.hot;

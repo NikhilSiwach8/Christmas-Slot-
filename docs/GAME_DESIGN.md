@@ -28,6 +28,18 @@ but with its own theme, art, features and math.
 
 Paytable (x bet) by cluster size 5 / 8 / 10 / 12 / 15+ is in `game/src/engine.js` and the in-game info page.
 
+## Symbol art and animation
+
+The 10 symbols are painted images in `game/assets/symbols/` (256px WebP, trimmed and centred; the
+pine's baked-in checkerboard was removed). Multiplier orbs stay code-drawn so their numbers can change.
+
+- **Landing:** symbols fall with a slight stretch and blur, squash on impact, bounce, and kick up snow dust.
+  Wilds, Snowglobes and orbs flash a coloured ring when they land; Snowglobes also shake.
+- **Winning ("hot") symbols:** a coloured glow behind the cell, a light sweep clipped to the symbol's shape,
+  sparkles, and a movement per symbol: crystals pulse, the snowflake spins, the pine sways, the bell swings,
+  the crown bobs and the wild wobbles with a colour shift.
+- **Idle:** between spins a random symbol catches the light every second or so.
+
 ## Features
 
 1. **Avalanche.** Winning symbols shatter, the rest fall, new symbols drop in, repeat.

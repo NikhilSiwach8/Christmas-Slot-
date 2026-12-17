@@ -4,7 +4,7 @@ A snowy cluster-pays slot game. See [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
 
 ```bash
 pnpm install
-pnpm dev      # play at http://localhost:5173
+pnpm dev      # build, then play at http://localhost:5173/frostfall.html
 pnpm build    # one self-contained file: dist/frostfall.html
 pnpm sim      # RTP simulation (1M rounds)
 ```

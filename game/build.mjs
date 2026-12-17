@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, '..', 'dist');
-const js = await build({ entryPoints: [join(here, 'src/main.js')], bundle: true, minify: true, format: 'iife', write: false, target: 'es2020' });
+const js = await build({ entryPoints: [join(here, 'src/main.js')], bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', loader: { '.webp': 'dataurl' } });
 const css = await build({ entryPoints: [join(here, 'src/styles.css')], bundle: true, minify: true, write: false });
 let html = readFileSync(join(here, 'index.html'), 'utf8');
 html = html
