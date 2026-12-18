@@ -4,6 +4,7 @@ import {
 } from './engine.js';
 import { SYMBOL_ART, artImg, orbSvg, symbolSvg } from './symbols.js';
 import { Character } from './character.js';
+import { preloadFx, playFx, startWinFx, playIntro } from './fx.js';
 
 // ---------------------------------------------------------------- helpers
 const $ = (id) => document.getElementById(id);
@@ -251,6 +252,7 @@ async function animateSpin(spin, fsCtx) {
       await wait(120);
     } else if (ev.type === 'blizzard') {
       frameEl.classList.add('blizzard');
+      playFx('blizzard', $('fx-mid'));
       queen.react('blizzard');
       await callout(`Blizzard!<small>${SYMBOL_NAMES[ev.sym]} freeze into Wilds</small>`, 900);
       for (const [c, r] of ev.cells) { setCell(c, r, ev.grid[c][r]); cells[c][r].el.classList.add('to-wild'); }
@@ -275,13 +277,24 @@ async function animateSpin(spin, fsCtx) {
 }
 
 // ---------------------------------------------------------------- overlays
+// Fade an overlay out, then hide it.
+function hideOverlay(el) {
+  el.classList.add('out');
+  el._hideT = setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 280);
+}
+function showOverlay(el) {
+  clearTimeout(el._hideT);
+  el.classList.remove('out');
+  el.hidden = false;
+}
+
 function banner(kicker, title, text, button = 'Continue', autoMs = 0) {
   $('banner-kicker').textContent = kicker; $('banner-title').textContent = title; $('banner-text').innerHTML = text;
   $('banner-go').textContent = button;
-  $('banner').hidden = false;
+  showOverlay($('banner'));
   return new Promise((res) => {
     let timer;
-    const done = () => { clearTimeout(timer); $('banner').hidden = true; $('banner-go').onclick = null; res(); };
+    const done = () => { clearTimeout(timer); hideOverlay($('banner')); $('banner-go').onclick = null; res(); };
     $('banner-go').onclick = done;
     $('banner-go').focus();
     if (autoMs) timer = setTimeout(done, autoMs);
@@ -293,13 +306,14 @@ function bigWin(amount, x) {
   const tier = x >= 100 ? 'EPIC WIN' : x >= 50 ? 'MEGA WIN' : 'BIG WIN';
   queen.react(x >= 100 ? 'epic' : 'bigWin');
   $('bigwin-tier').textContent = tier;
-  $('bigwin').hidden = false;
+  showOverlay($('bigwin'));
+  const stopFx = startWinFx($('bigwin-fx'), x >= 100 ? 'epic' : x >= 50 ? 'mega' : 'big');
   const amt = $('bigwin-amt');
   const dur = (state.turbo ? 1200 : 2600) * (x >= 100 ? 1.4 : 1);
   return new Promise((res) => {
     const t0 = performance.now();
     let skipped = false;
-    const finish = () => { $('bigwin').hidden = true; $('bigwin').onclick = null; res(); };
+    const finish = () => { stopFx(); hideOverlay($('bigwin')); $('bigwin').onclick = null; setTimeout(res, 280); };
     $('bigwin').onclick = () => { if (skipped) finish(); skipped = true; };
     const tick = (now) => {
       const p = skipped ? 1 : Math.min((now - t0) / dur, 1);
@@ -316,9 +330,12 @@ async function playBonus(fs, auto) {
   await banner('Free Spins', cfg.name,
     `<b>${cfg.spins}</b> free spins. The multiplier starts at <b>x${cfg.startMult}</b> and every Icicle Orb on a winning spin adds to it for the rest of the bonus.`,
     'Start', auto ? 2600 : 0);
-  frameEl.classList.add('free');
-  document.body.classList.add('fs-' + fs.kind);
-  $('fs-hud').hidden = false;
+  // Frost sweeps over the screen; the scene turns into the bonus while it's covered.
+  await playFx('wipe', $('fx-top'), { 0.8: () => {
+    frameEl.classList.add('free');
+    document.body.classList.add('fs-' + fs.kind);
+    $('fs-hud').hidden = false;
+  } });
   $('fs-name').textContent = cfg.name;
   $('fs-mult').textContent = `x${cfg.startMult}`;
   $('fs-win').textContent = fmt(0);
@@ -339,8 +356,10 @@ async function playBonus(fs, auto) {
   await banner('Bonus complete', fmt(Math.min(fs.total, MAX_WIN) * b),
     `${fs.spins.length} spins played · final multiplier x${global}${fs.total >= MAX_WIN ? ' · <b>Max win reached!</b>' : ''}`,
     'Collect', auto ? 2600 : 0);
-  document.body.classList.remove('fs-' + fs.kind);
-  $('fs-hud').hidden = true;
+  await playFx('wipe', $('fx-top'), { 0.8: () => {
+    document.body.classList.remove('fs-' + fs.kind);
+    $('fs-hud').hidden = true;
+  } });
 }
 
 // ---------------------------------------------------------------- round
@@ -425,7 +444,7 @@ $('info-btn').addEventListener('click', () => openModal('info-modal'));
 addEventListener('keydown', (e) => {
   if (e.code !== 'Space') return;
   const open = [...document.querySelectorAll('.overlay')].find((o) => !o.hidden);
-  if (open) return;
+  if (open || $('intro')) return;
   e.preventDefault();
   play();
 });
@@ -459,3 +478,9 @@ intro[2][2] = { s: 'W' }; intro[4][1] = { s: 'S' }; intro[1][3] = { s: 'M', m: 1
 updateHud();
 setDrift(0, 'base');
 renderGrid(intro, intro.map((col) => col.map(() => ROWS)), 80);
+
+// HyperFrames clips: fetch early, then the splash; the queen greets the player when it closes.
+preloadFx($('fx-mid'));
+playIntro($('intro')).then(() => queen.perform('wave'));
+// Test hook: ?debug exposes a few moments so they can be triggered on demand.
+if (new URLSearchParams(location.search).has('debug')) window.__ff = { bigWin, playFx, queen };

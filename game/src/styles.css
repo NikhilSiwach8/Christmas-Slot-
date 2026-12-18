@@ -380,6 +380,39 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
 .info-btn:hover { transform: scale(1.1) rotate(-8deg); filter: drop-shadow(0 6px 10px rgba(30, 27, 75, .4)) drop-shadow(0 0 10px rgba(165, 243, 252, .8)); }
 .info-btn:active { transform: scale(.92); }
 
+/* ---------------------------------------------------------------- HyperFrames clips */
+.fx-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#fx-mid { z-index: 9; }
+#fx-top { z-index: 40; }
+video.fx {
+  position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; transform: translate(-50%, -50%);
+  object-fit: cover; pointer-events: none; opacity: 0; transition: opacity .22s ease-out;
+}
+video.fx.on { opacity: 1; }
+/* Splash: the rendered intro over a frosted view of the game. */
+.intro {
+  position: fixed; inset: 0; z-index: 50; cursor: pointer;
+  background: radial-gradient(circle at 50% 42%, rgba(49, 46, 129, .25), rgba(10, 15, 46, .72));
+  backdrop-filter: blur(7px); transition: opacity .6s ease, backdrop-filter .6s ease;
+}
+.intro[hidden] { display: none; }
+.intro.out { opacity: 0; backdrop-filter: blur(0); pointer-events: none; }
+.intro-clip { position: absolute; inset: 0; }
+.intro video.fx { object-fit: contain; height: 84%; top: 44%; }
+.intro .intro-play { z-index: 2; }
+.intro-static { display: none; position: absolute; left: 50%; top: 36%; width: min(80vw, 640px); aspect-ratio: 1100 / 328;
+  transform: translate(-50%, -50%); background: var(--logo-img) center / contain no-repeat; }
+.intro.static .intro-static { display: block; }
+.intro .intro-play {
+  position: absolute; left: 50%; bottom: 7vh; margin: 0; width: 190px; padding: 20px 0; font-size: 18px; opacity: 0;
+  transform: translateX(-50%) scale(.7); transition: opacity .4s ease, transform .5s cubic-bezier(.2, .9, .3, 1.4);
+}
+.intro .intro-play.show { opacity: 1; transform: translateX(-50%) scale(1); animation: introPulse 1.6s ease-in-out .6s infinite; }
+@keyframes introPulse { 50% { transform: translateX(-50%) scale(1.06); } }
+@media (orientation: portrait) {
+  .intro video.fx { width: 165vw; height: auto; aspect-ratio: 16 / 9; top: 46%; }
+}
+
 /* ---------------------------------------------------------------- the Snow Queen */
 /* Painted poses share one 440×660 canvas; only the .on pose is visible. */
 .queen { position: relative; height: calc(var(--cell) * 4.9 + 30px); aspect-ratio: 2 / 3; }
@@ -514,6 +547,9 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
   backdrop-filter: blur(4px);
 }
 .overlay[hidden] { display: none; }
+.overlay:not([hidden]) { animation: ovIn .28s ease-out; }
+.overlay.out { opacity: 0; transition: opacity .28s ease-in; }
+@keyframes ovIn { from { opacity: 0; } }
 /* Painted wide panel for banners and dialogs; it drops in like a slab of ice. */
 .banner-card, .modal {
   text-align: center; max-width: 540px; width: 100%; padding: 4px 22px 12px; color: var(--ink-dark);
@@ -627,8 +663,18 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
 .auto-options { display: flex; gap: 10px; justify-content: center; }
 .auto-options button { width: 76px; aspect-ratio: 520 / 219; font-size: 15px; }
 
-.bigwin { background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, .25), rgba(10,15,46,.85)); }
-.bigwin-inner { text-align: center; animation: popIn .5s cubic-bezier(.2,.9,.3,1.3); }
+.bigwin { background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, .18), rgba(10,15,46,.78)); }
+.bigwin-inner { position: relative; z-index: 1; text-align: center; animation: popIn .5s cubic-bezier(.2,.9,.3,1.3); }
+/* A dusk-blue plate behind the title keeps it readable over the bright rays. */
+.bigwin-inner::before {
+  content: ""; position: absolute; inset: -30% -22%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(30, 27, 75, .82), rgba(30, 27, 75, .55) 55%, transparent);
+}
+/* Rendered burst + loop behind the counter; tinted per tier. */
+.bigwin-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: .9; }
+.bigwin-fx[data-tier="mega"] .fx { filter: hue-rotate(-150deg) saturate(1.4); }
+.bigwin-fx[data-tier="epic"] .fx { animation: fxAurora 4s linear infinite; }
+@keyframes fxAurora { to { filter: hue-rotate(360deg) saturate(1.5); } from { filter: hue-rotate(0deg) saturate(1.5); } }
 .bigwin-inner p {
   margin: 0; font-size: clamp(40px, 10vmin, 96px); font-weight: 900; letter-spacing: .04em;
   background: linear-gradient(180deg, #fff 10%, #fde68a 45%, #f472b6 80%); -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -686,7 +732,7 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
   .buy-card { height: auto; width: min(44vw, 230px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bg, .q-breathe, .q-body, .q-glow { animation: none; }
+  .bg, .q-breathe, .q-body, .q-glow, .intro-play.show { animation: none; }
   .cell.win .sym, .cell.win .sym::after, .cell.land-scatter .sym { animation: none !important; }
   .frame-art *, .buy-card, .buy-card::after, .card-fx, .card-fx i, .drift-fill::after, .drift-star, .drift-track.full,
   .banner-card, .modal, .panel, .logo-art, .logo-art::after, .logo-star, .buy-btn, .buy-btn::after, .spin, .spin-swirl, .toggle, .primary { animation: none !important; }

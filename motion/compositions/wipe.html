@@ -1,0 +1,92 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .wp-shard {
+      position: absolute; inset: -2px;
+      background:
+        url(assets/frost.svg) 0 0 / 420px 420px,
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 55%),
+        linear-gradient(155deg, #f0f9ff 0%, #bae6fd 30%, #c7d2fe 58%, #f5d0fe 82%, #fdf2f8 100%);
+    }
+    #wipe-cracks { position: absolute; inset: 0; width: 1280px; height: 720px; }
+    #wipe-cracks path { fill: none; stroke: #ffffff; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 6px #a5f3fc); }
+    #wipe-flash { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,255,255,.9), rgba(255,255,255,0) 60%); opacity: 0; }
+  </style>
+  <div id="root" data-layout-allow-overflow data-composition-id="wipe" data-width="1280" data-height="720">
+    <div id="wipe-shards" class="clip" data-start="0" data-duration="1.6">
+      <i class="wp-shard" data-cx="76" data-cy="74" style="clip-path:polygon(0.00% 0.00%,17.82% 0.00%,0.00% 30.87%);transform-origin:76px 74px"></i>
+      <i class="wp-shard" data-cx="128" data-cy="133" style="clip-path:polygon(17.82% 0.00%,12.25% 24.52%,0.00% 30.87%);transform-origin:128px 133px"></i>
+      <i class="wp-shard" data-cx="388" data-cy="65" style="clip-path:polygon(17.82% 0.00%,35.60% 0.00%,37.49% 27.07%);transform-origin:388px 65px"></i>
+      <i class="wp-shard" data-cx="288" data-cy="124" style="clip-path:polygon(17.82% 0.00%,37.49% 27.07%,12.25% 24.52%);transform-origin:288px 124px"></i>
+      <i class="wp-shard" data-cx="537" data-cy="65" style="clip-path:polygon(35.60% 0.00%,52.77% 0.00%,37.49% 27.07%);transform-origin:537px 65px"></i>
+      <i class="wp-shard" data-cx="614" data-cy="112" style="clip-path:polygon(52.77% 0.00%,53.76% 19.63%,37.49% 27.07%);transform-origin:614px 112px"></i>
+      <i class="wp-shard" data-cx="810" data-cy="52" style="clip-path:polygon(52.77% 0.00%,70.81% 0.00%,66.38% 21.48%);transform-origin:810px 52px"></i>
+      <i class="wp-shard" data-cx="738" data-cy="99" style="clip-path:polygon(52.77% 0.00%,66.38% 21.48%,53.76% 19.63%);transform-origin:738px 99px"></i>
+      <i class="wp-shard" data-cx="951" data-cy="52" style="clip-path:polygon(70.81% 0.00%,85.58% 0.00%,66.38% 21.48%);transform-origin:951px 52px"></i>
+      <i class="wp-shard" data-cx="1006" data-cy="114" style="clip-path:polygon(85.58% 0.00%,83.74% 26.03%,66.38% 21.48%);transform-origin:1006px 114px"></i>
+      <i class="wp-shard" data-cx="1218" data-cy="44" style="clip-path:polygon(85.58% 0.00%,100.00% 0.00%,100.00% 18.24%);transform-origin:1218px 44px"></i>
+      <i class="wp-shard" data-cx="1149" data-cy="106" style="clip-path:polygon(85.58% 0.00%,100.00% 18.24%,83.74% 26.03%);transform-origin:1149px 106px"></i>
+      <i class="wp-shard" data-cx="115" data-cy="267" style="clip-path:polygon(0.00% 30.87%,12.25% 24.52%,14.60% 55.78%);transform-origin:115px 267px"></i>
+      <i class="wp-shard" data-cx="62" data-cy="319" style="clip-path:polygon(0.00% 30.87%,14.60% 55.78%,0.00% 46.07%);transform-origin:62px 319px"></i>
+      <i class="wp-shard" data-cx="275" data-cy="258" style="clip-path:polygon(12.25% 24.52%,37.49% 27.07%,14.60% 55.78%);transform-origin:275px 258px"></i>
+      <i class="wp-shard" data-cx="375" data-cy="307" style="clip-path:polygon(37.49% 27.07%,35.82% 45.27%,14.60% 55.78%);transform-origin:375px 307px"></i>
+      <i class="wp-shard" data-cx="615" data-cy="220" style="clip-path:polygon(37.49% 27.07%,53.76% 19.63%,52.79% 44.98%);transform-origin:615px 220px"></i>
+      <i class="wp-shard" data-cx="538" data-cy="282" style="clip-path:polygon(37.49% 27.07%,52.79% 44.98%,35.82% 45.27%);transform-origin:538px 282px"></i>
+      <i class="wp-shard" data-cx="738" data-cy="207" style="clip-path:polygon(53.76% 19.63%,66.38% 21.48%,52.79% 44.98%);transform-origin:738px 207px"></i>
+      <i class="wp-shard" data-cx="798" data-cy="267" style="clip-path:polygon(66.38% 21.48%,67.77% 44.82%,52.79% 44.98%);transform-origin:798px 267px"></i>
+      <i class="wp-shard" data-cx="976" data-cy="246" style="clip-path:polygon(66.38% 21.48%,83.74% 26.03%,78.66% 55.16%);transform-origin:976px 246px"></i>
+      <i class="wp-shard" data-cx="908" data-cy="291" style="clip-path:polygon(66.38% 21.48%,78.66% 55.16%,67.77% 44.82%);transform-origin:908px 291px"></i>
+      <i class="wp-shard" data-cx="1120" data-cy="239" style="clip-path:polygon(83.74% 26.03%,100.00% 18.24%,78.66% 55.16%);transform-origin:1120px 239px"></i>
+      <i class="wp-shard" data-cx="1189" data-cy="286" style="clip-path:polygon(100.00% 18.24%,100.00% 45.96%,78.66% 55.16%);transform-origin:1189px 286px"></i>
+      <i class="wp-shard" data-cx="62" data-cy="415" style="clip-path:polygon(0.00% 46.07%,14.60% 55.78%,0.00% 71.05%);transform-origin:62px 415px"></i>
+      <i class="wp-shard" data-cx="153" data-cy="497" style="clip-path:polygon(14.60% 55.78%,21.19% 80.17%,0.00% 71.05%);transform-origin:153px 497px"></i>
+      <i class="wp-shard" data-cx="349" data-cy="438" style="clip-path:polygon(14.60% 55.78%,35.82% 45.27%,31.36% 81.41%);transform-origin:349px 438px"></i>
+      <i class="wp-shard" data-cx="286" data-cy="522" style="clip-path:polygon(14.60% 55.78%,31.36% 81.41%,21.19% 80.17%);transform-origin:286px 522px"></i>
+      <i class="wp-shard" data-cx="512" data-cy="412" style="clip-path:polygon(35.82% 45.27%,52.79% 44.98%,31.36% 81.41%);transform-origin:512px 412px"></i>
+      <i class="wp-shard" data-cx="574" data-cy="489" style="clip-path:polygon(52.79% 44.98%,50.37% 77.47%,31.36% 81.41%);transform-origin:574px 489px"></i>
+      <i class="wp-shard" data-cx="787" data-cy="410" style="clip-path:polygon(52.79% 44.98%,67.77% 44.82%,63.90% 81.12%);transform-origin:787px 410px"></i>
+      <i class="wp-shard" data-cx="713" data-cy="489" style="clip-path:polygon(52.79% 44.98%,63.90% 81.12%,50.37% 77.47%);transform-origin:713px 489px"></i>
+      <i class="wp-shard" data-cx="897" data-cy="435" style="clip-path:polygon(67.77% 44.82%,78.66% 55.16%,63.90% 81.12%);transform-origin:897px 435px"></i>
+      <i class="wp-shard" data-cx="971" data-cy="523" style="clip-path:polygon(78.66% 55.16%,85.12% 81.48%,63.90% 81.12%);transform-origin:971px 523px"></i>
+      <i class="wp-shard" data-cx="1189" data-cy="436" style="clip-path:polygon(78.66% 55.16%,100.00% 45.96%,100.00% 80.47%);transform-origin:1189px 436px"></i>
+      <i class="wp-shard" data-cx="1125" data-cy="521" style="clip-path:polygon(78.66% 55.16%,100.00% 80.47%,85.12% 81.48%);transform-origin:1125px 521px"></i>
+      <i class="wp-shard" data-cx="153" data-cy="603" style="clip-path:polygon(0.00% 71.05%,21.19% 80.17%,14.78% 100.00%);transform-origin:153px 603px"></i>
+      <i class="wp-shard" data-cx="63" data-cy="651" style="clip-path:polygon(0.00% 71.05%,14.78% 100.00%,0.00% 100.00%);transform-origin:63px 651px"></i>
+      <i class="wp-shard" data-cx="287" data-cy="628" style="clip-path:polygon(21.19% 80.17%,31.36% 81.41%,14.78% 100.00%);transform-origin:287px 628px"></i>
+      <i class="wp-shard" data-cx="334" data-cy="675" style="clip-path:polygon(31.36% 81.41%,32.03% 100.00%,14.78% 100.00%);transform-origin:334px 675px"></i>
+      <i class="wp-shard" data-cx="549" data-cy="621" style="clip-path:polygon(31.36% 81.41%,50.37% 77.47%,46.87% 100.00%);transform-origin:549px 621px"></i>
+      <i class="wp-shard" data-cx="470" data-cy="675" style="clip-path:polygon(31.36% 81.41%,46.87% 100.00%,32.03% 100.00%);transform-origin:470px 675px"></i>
+      <i class="wp-shard" data-cx="688" data-cy="621" style="clip-path:polygon(50.37% 77.47%,63.90% 81.12%,46.87% 100.00%);transform-origin:688px 621px"></i>
+      <i class="wp-shard" data-cx="743" data-cy="675" style="clip-path:polygon(63.90% 81.12%,63.35% 100.00%,46.87% 100.00%);transform-origin:743px 675px"></i>
+      <i class="wp-shard" data-cx="974" data-cy="630" style="clip-path:polygon(63.90% 81.12%,85.12% 81.48%,79.26% 100.00%);transform-origin:974px 630px"></i>
+      <i class="wp-shard" data-cx="881" data-cy="675" style="clip-path:polygon(63.90% 81.12%,79.26% 100.00%,63.35% 100.00%);transform-origin:881px 675px"></i>
+      <i class="wp-shard" data-cx="1128" data-cy="629" style="clip-path:polygon(85.12% 81.48%,100.00% 80.47%,79.26% 100.00%);transform-origin:1128px 629px"></i>
+      <i class="wp-shard" data-cx="1191" data-cy="673" style="clip-path:polygon(100.00% 80.47%,100.00% 100.00%,79.26% 100.00%);transform-origin:1191px 673px"></i>
+    </div>
+    <svg id="wipe-cracks" class="clip" data-start="0.7" data-duration="0.4" viewBox="0 0 1280 720"><path d="M228 0L480 195 M676 324L688 141 M456 0L480 195 M1072 187L1280 131 M811 720L818 584 M1014 720L1090 587 M187 402L480 195 M0 512L271 577 M1007 397L1280 331 M1090 587L1280 579 M600 720L818 584 M189 720L401 586 M459 326L676 324 M1007 397L1090 587 M1007 397L1072 187 M480 195L676 324 M676 324L818 584 M645 558L676 324 M1014 720L1280 579 M401 586L600 720 M688 141L850 155 M157 177L187 402 M187 402L401 586 M0 222L228 0 M850 155L906 0 M401 586L410 720 M1007 397L1280 579 M480 195L688 141 M850 155L1072 187 M850 155L1007 397 M675 0L850 155 M0 512L189 720 M0 222L157 177 M850 155L867 323 M818 584L1090 587 M818 584L1007 397 M0 332L187 402 M675 0L688 141 M187 402L459 326 M157 177L480 195 M818 584L867 323 M818 584L1014 720 M1095 0L1280 131 M0 222L187 402 M459 326L480 195 M271 577L401 586 M401 586L676 324 M645 558L818 584 M867 323L1007 397 M1007 397L1280 131 M401 586L459 326 M187 402L271 577 M850 155L1095 0 M600 720L645 558 M676 324L850 155 M1072 187L1095 0 M401 586L645 558 M480 195L675 0 M676 324L867 323 M189 720L271 577 M157 177L228 0 M0 512L187 402" pathLength="1"/></svg>
+    <div id="wipe-flash" class="clip" data-start="0.82" data-duration="0.5"></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const shards = [...document.querySelectorAll(".wp-shard")];
+      const dist = (s) => Math.hypot(s.dataset.cx - 640, (s.dataset.cy - 360) * 1.6);
+      const maxD = Math.max(...shards.map(dist));
+      // Frost creeps in from the edges: outer shards first.
+      shards.forEach((s) => {
+        const d = dist(s) / maxD;
+        tl.fromTo(s, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.38, ease: "back.out(1.4)" }, (1 - d) * 0.32);
+      });
+      tl.fromTo("#wipe-cracks path", { strokeDasharray: "1 1", strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 0.18, ease: "power2.in" }, 0.7);
+      tl.to("#wipe-cracks path", { opacity: 0, duration: 0.1 }, 0.95);
+      tl.fromTo("#wipe-flash", { opacity: 0 }, { opacity: 1, duration: 0.08 }, 0.82);
+      tl.to("#wipe-flash", { opacity: 0, duration: 0.4, ease: "power1.out" }, 0.9);
+      // Shatter: centre shards fly first, outward, spinning and fading.
+      shards.forEach((s) => {
+        const dx = s.dataset.cx - 640, dy = s.dataset.cy - 360, n = Math.hypot(dx, dy) || 1, d = dist(s) / maxD;
+        tl.to(s, { x: (dx / n) * 520, y: (dy / n) * 380 + 120, rotation: (dx > 0 ? 1 : -1) * (40 + d * 60), scale: 0.6, opacity: 0, duration: 0.6, ease: "power2.in" }, 0.9 + d * 0.06);
+      });
+      window.__timelines["wipe"] = tl;
+    })();
+  </script>
+</template>

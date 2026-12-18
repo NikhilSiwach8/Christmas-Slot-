@@ -1,0 +1,53 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #bz-fog { position: absolute; top: 80px; left: 0; width: 1600px; height: 560px; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(255, 255, 255, .8), rgba(224, 242, 254, .45) 55%, transparent); filter: blur(10px); }
+    #bz-wind { position: absolute; inset: 0; width: 1280px; height: 720px; }
+    #bz-wind path { fill: none; stroke: url(#bz-grad); stroke-linecap: round; filter: drop-shadow(0 0 8px rgba(165, 243, 252, .9)); }
+    .bz-f { position: absolute; left: 0; top: 0; border-radius: 50%; background: radial-gradient(closest-side, #fff 35%, rgba(186, 230, 253, .7) 65%, transparent);
+      box-shadow: 0 0 6px rgba(165, 243, 252, .9); }
+    .bz-s { position: absolute; left: 0; top: 0; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0)); }
+    .bz-flake { position: absolute; left: 0; top: 0; color: #fff; filter: drop-shadow(0 0 4px rgba(165, 243, 252, .9)); }
+  </style>
+  <div id="root" data-layout-allow-overflow data-composition-id="blizzard" data-width="1280" data-height="720">
+    <div id="bz-fog" class="clip" data-start="0" data-duration="2"></div>
+    <svg id="bz-wind" class="clip" data-start="0" data-duration="2" viewBox="0 0 1280 720">
+      <defs><linearGradient id="bz-grad" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#e0f2fe" stop-opacity="0"/></linearGradient></defs>
+      <path d="M1400 170 C1100 120 900 240 640 200 S220 120 -120 210" stroke-width="10" pathLength="1"/>
+      <path d="M1400 330 C1050 380 860 270 600 330 S200 420 -120 330" stroke-width="16" pathLength="1"/>
+      <path d="M1400 480 C1120 440 880 560 620 500 S240 430 -120 520" stroke-width="9" pathLength="1"/>
+      <path d="M1400 600 C1080 640 900 560 640 620 S260 660 -120 590" stroke-width="7" pathLength="1"/>
+      <path d="M1400 260 C1150 300 960 200 700 260 S260 300 -120 250" stroke-width="5" pathLength="1"/>
+    </svg>
+    <div id="bz-snow" class="clip" data-start="0" data-duration="2"></div>
+  </div>
+  <script>
+    (() => {
+      let seed = 23;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#bz-fog", { x: 1300 }, { x: -1700, duration: 1.9, ease: "power1.inOut" }, 0);
+      tl.fromTo("#bz-fog", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power1.out" }, 0);
+      tl.to("#bz-fog", { opacity: 0, duration: 0.5, ease: "power1.in" }, 1.45);
+      document.querySelectorAll("#bz-wind path").forEach((p, i) => {
+        tl.fromTo(p, { strokeDasharray: "0.35 1.4", strokeDashoffset: -1.05, opacity: 1 }, { strokeDashoffset: 0.4, duration: 1.1 + (i % 3) * 0.15, ease: "power2.inOut" }, 0.05 + i * 0.12);
+      });
+      const snow = document.getElementById("bz-snow");
+      const FLAKE = '<svg viewBox="0 0 20 20" width="100%" height="100%"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9"/></g></svg>';
+      for (let i = 0; i < 260; i++) {
+        const big = i % 6 === 0, streak = i % 4 === 1;
+        const f = document.createElement("i");
+        const s = big ? 18 + rnd() * 16 : 5 + rnd() * 9;
+        f.className = big ? "bz-flake" : streak ? "bz-s" : "bz-f";
+        if (big) f.innerHTML = FLAKE;
+        Object.assign(f.style, streak ? { width: 40 + rnd() * 70 + "px" } : { width: s + "px", height: s + "px" });
+        snow.appendChild(f);
+        const y = 40 + rnd() * 640, t0 = rnd() * 0.9, dur = 0.7 + rnd() * 0.6, wob = (rnd() - 0.5) * 140;
+        tl.fromTo(f, { x: 1300 + rnd() * 200, y, rotation: 0, opacity: 0.4 + rnd() * 0.6 },
+          { x: -80 - rnd() * 200, y: y + wob, rotation: streak ? 0 : -360 - rnd() * 360, duration: dur, ease: "power1.in" }, t0);
+      }
+      window.__timelines["blizzard"] = tl;
+    })();
+  </script>
+</template>

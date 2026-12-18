@@ -1,0 +1,59 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #bu-rays { position: absolute; left: 640px; top: 330px; width: 1700px; height: 1700px; margin: -850px 0 0 -850px; border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, .55) 0deg 7deg, rgba(255, 255, 255, 0) 11deg 19deg, rgba(255, 255, 255, .55) 23deg 30deg);
+      -webkit-mask: radial-gradient(closest-side, #000 8%, rgba(0,0,0,.6) 40%, transparent 72%); mask: radial-gradient(closest-side, #000 8%, rgba(0,0,0,.6) 40%, transparent 72%); }
+    #bu-glow { position: absolute; left: 640px; top: 330px; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(165, 243, 252, .45) 30%, rgba(196, 181, 253, .25) 55%, transparent); }
+    #bu-ring { position: absolute; left: 640px; top: 330px; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%;
+      border: 10px solid rgba(255, 255, 255, .9); box-shadow: 0 0 30px #a5f3fc, inset 0 0 30px #a5f3fc; }
+    #bu-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, #fff, rgba(255,255,255,0) 50%); }
+    .bu-gem { position: absolute; left: 640px; top: 330px; width: 84px; height: 84px; margin: -42px 0 0 -42px; }
+    .bu-gem img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .7)); }
+    .bu-sp { position: absolute; left: 640px; top: 330px; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+      background: radial-gradient(circle, #fff 25%, #a5f3fc 55%, transparent 72%); }
+  </style>
+  <div id="root" data-layout-allow-overflow data-composition-id="burst" data-width="1280" data-height="720">
+    <div id="bu-glow" class="clip" data-start="0" data-duration="2.4"></div>
+    <div id="bu-rays" class="clip" data-start="0" data-duration="2.4"></div>
+    <div id="bu-ring" class="clip" data-start="0.05" data-duration="0.8"></div>
+    <div id="bu-gems" class="clip" data-start="0" data-duration="2.4"></div>
+    <div id="bu-flash" class="clip" data-start="0" data-duration="0.6"></div>
+  </div>
+  <script>
+    (() => {
+      let seed = 41;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#bu-flash", { opacity: 1 }, { opacity: 0, duration: 0.55, ease: "power2.out" }, 0);
+      tl.fromTo("#bu-glow", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "power3.out" }, 0);
+      // Rays end at a multiple of their 30° period, turning at the loop's speed, so the loop picks up seamlessly.
+      tl.fromTo("#bu-rays", { rotation: -24 }, { rotation: 0, duration: 2.4, ease: "none" }, 0);
+      tl.fromTo("#bu-rays", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.4)" }, 0);
+      tl.fromTo("#bu-ring", { scale: 0.2, opacity: 1 }, { scale: 4, opacity: 0, duration: 0.75, ease: "power2.out" }, 0.05);
+      const host = document.getElementById("bu-gems");
+      const srcs = ["l1", "l2", "l3", "l4", "h1"];
+      for (let i = 0; i < 26; i++) {
+        const g = document.createElement("div");
+        g.className = "bu-gem";
+        g.innerHTML = `<img src="assets/${srcs[i % 5]}.webp" alt="">`;
+        host.appendChild(g);
+        const a = -Math.PI / 2 + (rnd() - 0.5) * Math.PI * 1.7, v = 420 + rnd() * 420, t0 = 0.04 + rnd() * 0.12;
+        const s = 0.45 + rnd() * 0.6, dx = Math.cos(a) * v * 1.2;
+        tl.fromTo(g, { x: 0, scale: 0.2, rotation: 0 }, { x: dx, scale: s, rotation: (rnd() - 0.5) * 540, duration: 2.1, ease: "power1.out" }, t0);
+        tl.fromTo(g, { y: 0 }, { y: Math.sin(a) * v * 0.8, duration: 0.6, ease: "power2.out" }, t0);
+        tl.to(g, { y: 820, duration: 1.5, ease: "power2.in" }, t0 + 0.6);
+        tl.fromTo(g, { opacity: 0 }, { opacity: 1, duration: 0.1 }, t0);
+      }
+      for (let i = 0; i < 50; i++) {
+        const s = document.createElement("i");
+        s.className = "bu-sp";
+        host.appendChild(s);
+        const a = rnd() * Math.PI * 2, d = 120 + rnd() * 520, t0 = rnd() * 0.2;
+        tl.fromTo(s, { x: 0, y: 0, scale: 1.4, opacity: 1 }, { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.75, scale: 0.3, opacity: 0, duration: 0.8 + rnd() * 0.8, ease: "power3.out" }, t0);
+      }
+      window.__timelines["burst"] = tl;
+    })();
+  </script>
+</template>

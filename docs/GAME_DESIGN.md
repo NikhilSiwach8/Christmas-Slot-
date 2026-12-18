@@ -97,6 +97,26 @@ With reduced motion turned on, the idle actions and looping motion stop and part
 The expression sheet and the other turnaround views are not used: the expressions are a different crop from the poses,
 so a face swap would not line up.
 
+## HyperFrames effect clips
+
+The big full-screen moments are short clips made with HyperFrames (HTML scenes rendered to video) in `motion/`.
+`motion/index.html` mounts the five scenes back to back so they can be previewed together, and `motion/render.sh`
+renders each one to a transparent VP9 WebM in `game/assets/fx/`. The build copies them to `dist/fx/` next to the page.
+
+| Clip | Length | Where it plays |
+|---|---|---|
+| `intro` | 4.5 s | Splash over a frosted view of the game: ice shards converge, the logo bursts in with a shine, the Snow Queen rises, casts and cheers. A Play button appears; a tap anywhere closes it and she waves. |
+| `wipe` | 1.6 s | Entering and leaving free spins: frost creeps in from the edges, cracks and shatters. The scene switches to the bonus (or back) at 0.8 s, while the screen is covered. |
+| `blizzard` | 2 s | Blizzard feature: a snow gust with wind streaks sweeps from the queen's side across the board. |
+| `burst` | 2.4 s | Start of a Big / Mega / Epic win: flash, shockwave ring, light rays and a shower of gems and snowflakes. |
+| `loop` | 3 s, seamless | Follows the burst for as long as the win counter runs: turning rays, pulsing glow, rising sparkles. |
+
+The win backdrop is tinted per tier (Big icy, Mega gold, Epic cycling aurora colours) and sits behind a dark plate so the title stays readable.
+Overlays now fade in and out instead of snapping.
+Safari (no VP9 transparency) and reduced-motion players skip the clips; the game waits the same way and the CSS effects carry those moments.
+
+To change a clip, edit its scene in `motion/compositions/`, preview with `npx hyperframes preview` in `motion/`, then run `motion/render.sh` and rebuild the game.
+
 ## How it differs from Hand of Anubis-style games
 
 - Snowdrift meter and Blizzard wild conversion, a feature driven by how much a spin clears.
@@ -142,8 +162,10 @@ violet → orchid → rose). Every symbol uses its own gradient.
 - `game/src/engine.js`: math model, the same code for the browser and the simulator; each round is a replayable event list.
 - `game/src/symbols.js`: symbol art (painted images from `game/assets/symbols/`; orbs are still SVG).
 - `game/src/character.js`: the Snow Queen and her action system.
+- `game/src/fx.js`: plays the HyperFrames clips (intro, frost wipe, blizzard, win burst and loop).
+- `motion/`: the HyperFrames project the clips are rendered from (`motion/render.sh`).
 - `game/src/main.js`, `game/src/styles.css`, `game/index.html`: front end.
-- `game/sim.mjs`: RTP simulation. `game/build.mjs`: single-file build.
+- `game/sim.mjs`: RTP simulation. `game/build.mjs`: builds `dist/frostfall.html` with the clips beside it in `dist/fx/`.
 - `docs/mechanics_spec.json`: state graph, validated with the slot-mechanics-designer skill.
 
 ## Not done yet

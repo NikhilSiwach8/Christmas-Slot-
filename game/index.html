@@ -80,6 +80,16 @@
 
   <canvas id="snow-front" aria-hidden="true"></canvas>
 
+  <!-- HyperFrames clips (motion/ → assets/fx/): mid sits over the board, top over everything. -->
+  <div class="fx-layer" id="fx-mid" aria-hidden="true"></div>
+  <div class="fx-layer" id="fx-top" aria-hidden="true"></div>
+
+  <div class="intro" id="intro" hidden>
+    <div class="intro-clip"></div>
+    <div class="intro-static" aria-hidden="true"></div>
+    <button class="primary intro-play">Play</button>
+  </div>
+
   <div class="overlay" id="banner" hidden>
     <div class="banner-card">
       <p class="banner-kicker" id="banner-kicker"></p>
@@ -90,6 +100,7 @@
   </div>
 
   <div class="overlay bigwin" id="bigwin" hidden>
+    <div class="bigwin-fx" id="bigwin-fx" aria-hidden="true"></div>
     <div class="bigwin-inner">
       <p id="bigwin-tier">BIG WIN</p>
       <b id="bigwin-amt">0.00</b>
