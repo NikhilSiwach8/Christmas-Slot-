@@ -9,10 +9,12 @@
     #bu-ring { position: absolute; left: 640px; top: 330px; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%;
       border: 10px solid rgba(255, 255, 255, .9); box-shadow: 0 0 30px #a5f3fc, inset 0 0 30px #a5f3fc; }
     #bu-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, #fff, rgba(255,255,255,0) 50%); }
-    .bu-gem { position: absolute; left: 640px; top: 330px; width: 84px; height: 84px; margin: -42px 0 0 -42px; }
-    .bu-gem img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .7)); }
-    .bu-sp { position: absolute; left: 640px; top: 330px; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
-      background: radial-gradient(circle, #fff 25%, #a5f3fc 55%, transparent 72%); }
+    .bu-gem { position: absolute; left: 640px; top: 330px; width: 124px; height: 124px; margin: -62px 0 0 -62px; }
+    .bu-gem img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 12px rgba(255, 255, 255, .85)) drop-shadow(0 0 22px rgba(165, 243, 252, .6)); }
+    .bu-sp { position: absolute; left: 640px; top: 330px; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+      background: radial-gradient(circle, #fff 28%, #a5f3fc 56%, transparent 72%); filter: drop-shadow(0 0 8px #a5f3fc); }
+    .bu-fl { position: absolute; left: 640px; top: 330px; width: 44px; height: 44px; margin: -22px 0 0 -22px; color: #fff;
+      filter: drop-shadow(0 0 6px #a5f3fc) drop-shadow(0 0 14px rgba(196, 181, 253, .9)); }
   </style>
   <div id="root" data-layout-allow-overflow data-composition-id="burst" data-width="1280" data-height="720">
     <div id="bu-glow" class="clip" data-start="0" data-duration="2.4"></div>
@@ -34,24 +36,34 @@
       tl.fromTo("#bu-ring", { scale: 0.2, opacity: 1 }, { scale: 4, opacity: 0, duration: 0.75, ease: "power2.out" }, 0.05);
       const host = document.getElementById("bu-gems");
       const srcs = ["l1", "l2", "l3", "l4", "h1"];
-      for (let i = 0; i < 26; i++) {
+      for (let i = 0; i < 34; i++) {
         const g = document.createElement("div");
         g.className = "bu-gem";
         g.innerHTML = `<img src="assets/${srcs[i % 5]}.webp" alt="">`;
         host.appendChild(g);
-        const a = -Math.PI / 2 + (rnd() - 0.5) * Math.PI * 1.7, v = 420 + rnd() * 420, t0 = 0.04 + rnd() * 0.12;
-        const s = 0.45 + rnd() * 0.6, dx = Math.cos(a) * v * 1.2;
+        const a = -Math.PI / 2 + (rnd() - 0.5) * Math.PI * 1.7, v = 460 + rnd() * 460, t0 = 0.04 + rnd() * 0.12;
+        const s = 0.55 + rnd() * 0.6, dx = Math.cos(a) * v * 1.2;
         tl.fromTo(g, { x: 0, scale: 0.2, rotation: 0 }, { x: dx, scale: s, rotation: (rnd() - 0.5) * 540, duration: 2.1, ease: "power1.out" }, t0);
         tl.fromTo(g, { y: 0 }, { y: Math.sin(a) * v * 0.8, duration: 0.6, ease: "power2.out" }, t0);
         tl.to(g, { y: 820, duration: 1.5, ease: "power2.in" }, t0 + 0.6);
         tl.fromTo(g, { opacity: 0 }, { opacity: 1, duration: 0.1 }, t0);
       }
-      for (let i = 0; i < 50; i++) {
+      for (let i = 0; i < 80; i++) {
         const s = document.createElement("i");
         s.className = "bu-sp";
         host.appendChild(s);
-        const a = rnd() * Math.PI * 2, d = 120 + rnd() * 520, t0 = rnd() * 0.2;
-        tl.fromTo(s, { x: 0, y: 0, scale: 1.4, opacity: 1 }, { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.75, scale: 0.3, opacity: 0, duration: 0.8 + rnd() * 0.8, ease: "power3.out" }, t0);
+        const a = rnd() * Math.PI * 2, d = 140 + rnd() * 600, t0 = rnd() * 0.2;
+        tl.fromTo(s, { x: 0, y: 0, scale: 1.5, opacity: 1 }, { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.75, scale: 0.4, opacity: 0, duration: 0.8 + rnd() * 0.8, ease: "power3.out" }, t0);
+      }
+      const FLAKE = '<svg viewBox="0 0 20 20" width="100%" height="100%"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9"/></g></svg>';
+      for (let i = 0; i < 24; i++) {
+        const f = document.createElement("i");
+        f.className = "bu-fl";
+        f.innerHTML = FLAKE;
+        host.appendChild(f);
+        const a = rnd() * Math.PI * 2, d = 200 + rnd() * 520, t0 = 0.05 + rnd() * 0.25, sc = 0.7 + rnd() * 0.9;
+        tl.fromTo(f, { x: 0, y: 0, scale: 0.3, rotation: 0, opacity: 1 }, { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.7 + 120, scale: sc, rotation: (rnd() - 0.5) * 360, duration: 1.6 + rnd() * 0.5, ease: "power2.out" }, t0);
+        tl.to(f, { opacity: 0, duration: 0.5, ease: "power1.in" }, t0 + 1.4);
       }
       window.__timelines["burst"] = tl;
     })();
