@@ -117,6 +117,23 @@ Safari (no VP9 transparency) and reduced-motion players skip the clips; the game
 
 To change a clip, edit its scene in `motion/compositions/`, preview with `npx hyperframes preview` in `motion/`, then run `motion/render.sh` and rebuild the game.
 
+### Reel effects and Snow Queen clips (HyperFrames)
+
+Two more HyperFrames projects feed the game:
+
+- `motion-reels/` renders four cell-sized effects as PNG frames and packs each into a WebP sprite strip
+  (`game/assets/reel-fx/`, `motion-reels/render.sh`). The board steps through them with CSS:
+  - **land** (0.5 s): snow splash and dust under every symbol that lands.
+  - **sparkle** (1 s, seamless loop): twinkling stars on every winning cell while the win is shown, tinted to the symbol.
+  - **shatter** (0.6 s): flash, shockwave ring and flying ice shards as a winning cluster clears.
+  - **orb** (0.7 s): rings, light rays and flakes for Wild, Snowglobe and Icicle Orb landings, orb hits and symbols turning Wild.
+- `motion-queen/` renders every Snow Queen action as a transparent WebM (`game/assets/queen-fx/`, `motion-queen/render.sh`):
+  one timeline with an `action` variable, built from the painted poses with squash-and-stretch pose changes,
+  anticipation before hops, a floor shadow, the crystal glow and seeded particles (snow, sparkles, music notes, frost streaks, ice shards).
+  Its 640×600 canvas holds her box at the bottom right, so frost and sparks can fly out toward the board.
+  A seamless 4 s idle loop plays between actions; every action clip ends on the idle pose, so the loop restarts cleanly after it.
+  If a clip can't play, the image-based animation above takes over.
+
 ## How it differs from Hand of Anubis-style games
 
 - Snowdrift meter and Blizzard wild conversion, a feature driven by how much a spin clears.
@@ -163,7 +180,7 @@ violet → orchid → rose). Every symbol uses its own gradient.
 - `game/src/symbols.js`: symbol art (painted images from `game/assets/symbols/`; orbs are still SVG).
 - `game/src/character.js`: the Snow Queen and her action system.
 - `game/src/fx.js`: plays the HyperFrames clips (intro, frost wipe, blizzard, win burst and loop).
-- `motion/`: the HyperFrames project the clips are rendered from (`motion/render.sh`).
+- `motion/`, `motion-reels/`, `motion-queen/`: the HyperFrames projects the full-screen clips, reel sprites and queen clips are rendered from (each has a `render.sh`).
 - `game/src/main.js`, `game/src/styles.css`, `game/index.html`: front end.
 - `game/sim.mjs`: RTP simulation. `game/build.mjs`: builds `dist/frostfall.html` with the clips beside it in `dist/fx/`.
 - `docs/mechanics_spec.json`: state graph, validated with the slot-mechanics-designer skill.

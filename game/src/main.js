@@ -96,16 +96,8 @@ function landFx(c, r, cell) {
     el.classList.add(flash);
     setTimeout(() => el.classList.remove(flash), 900);
   }
-  if (reduceMotion) return;
-  const { x, y } = rectIn(el), h = el.offsetHeight;
-  for (let i = 0; i < 3; i++) {
-    const p = document.createElement('i');
-    p.className = 'puff';
-    const side = i === 1 ? 0 : i === 0 ? -1 : 1;
-    p.style.cssText = `left:${x + side * h * 0.22}px;top:${y + h * 0.4}px;--dx:${side * (10 + Math.random() * 14)}px;--dy:${-6 - Math.random() * 10}px`;
-    fxEl.append(p);
-    setTimeout(() => p.remove(), 650);
-  }
+  sprite('land', c, r, { life: 600 });
+  if (flash) sprite('orb', c, r, { life: 800 });
 }
 
 // Draw a grid, dropping each cell from `fall[c][r]` rows above.
@@ -151,6 +143,20 @@ function clearOut() {
 }
 
 // ---------------------------------------------------------------- fx
+// Sprite effects rendered with HyperFrames (motion-reels/): shatter, land, sparkle, orb.
+function sprite(kind, c, r, { color, loop = false, life } = {}) {
+  if (reduceMotion) return null;
+  const { el } = cells[c][r];
+  const { x, y } = rectIn(el);
+  const p = document.createElement('i');
+  p.className = `sprite ${kind}${loop ? ' loop' : ''}`;
+  p.style.left = `${x}px`; p.style.top = `${y + (kind === 'land' ? el.offsetHeight * 0.12 : 0)}px`;
+  if (color) p.style.setProperty('--c', color);
+  fxEl.append(p);
+  if (!loop) setTimeout(() => p.remove(), life || 800);
+  return p;
+}
+
 function rectIn(el) {
   const a = el.getBoundingClientRect(), b = fxEl.getBoundingClientRect();
   return { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2 };
@@ -230,7 +236,7 @@ async function animateSpin(spin, fsCtx) {
       callout(`Frost Touch!<small>${SYMBOL_NAMES[ev.sym]} spreads</small>`, 0);
       for (const [c, r] of ev.cells) cells[c][r].el.classList.add('frosted');
       await wait(380);
-      for (const [c, r] of ev.cells) { setCell(c, r, ev.grid[c][r]); cells[c][r].el.classList.add('to-wild'); }
+      for (const [c, r] of ev.cells) { setCell(c, r, ev.grid[c][r]); cells[c][r].el.classList.add('to-wild'); sprite('orb', c, r); }
       await wait(900);
     } else if (ev.type === 'tumble') {
       const inWin = new Set();
@@ -241,11 +247,13 @@ async function animateSpin(spin, fsCtx) {
       }
       for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!inWin.has(c * ROWS + r)) cells[c][r].el.classList.add('dim');
       for (const w of ev.wins) tag(`${w.size}× ${fmt(w.pay * b)}`, w.cells);
-      for (const w of ev.wins) for (const [c, r] of w.cells) twinkle(c, r, GLOW[w.sym]);
+      const sparkles = [];
+      for (const w of ev.wins) for (const [c, r] of w.cells) { twinkle(c, r, GLOW[w.sym]); sparkles.push(sprite('sparkle', c, r, { color: GLOW[w.sym], loop: true })); }
       shown += ev.win * b;
       setWin(shown);
       await wait(state.turbo ? 700 : 950);
-      for (const w of ev.wins) for (const [c, r] of w.cells) { cells[c][r].el.classList.add('shatter'); shards(c, r, GLOW[w.sym]); }
+      for (const p of sparkles) p?.remove();
+      for (const w of ev.wins) for (const [c, r] of w.cells) { cells[c][r].el.classList.add('shatter'); sprite('shatter', c, r, { color: GLOW[w.sym], life: 700 }); shards(c, r, GLOW[w.sym]); }
       await wait(330);
       setDrift(ev.cleared, mode);
       await renderGrid(ev.grid, ev.fall);
@@ -255,11 +263,11 @@ async function animateSpin(spin, fsCtx) {
       playFx('blizzard', $('fx-mid'));
       queen.react('blizzard');
       await callout(`Blizzard!<small>${SYMBOL_NAMES[ev.sym]} freeze into Wilds</small>`, 900);
-      for (const [c, r] of ev.cells) { setCell(c, r, ev.grid[c][r]); cells[c][r].el.classList.add('to-wild'); }
+      for (const [c, r] of ev.cells) { setCell(c, r, ev.grid[c][r]); cells[c][r].el.classList.add('to-wild'); sprite('orb', c, r); }
       await wait(900);
       frameEl.classList.remove('blizzard');
     } else if (ev.type === 'orbs') {
-      for (const o of ev.orbs) cells[o.c][o.r].el.classList.add('orb-hit');
+      for (const o of ev.orbs) { cells[o.c][o.r].el.classList.add('orb-hit'); sprite('orb', o.c, o.r); }
       queen.react('cast');
       if (ev.mode === 'base') {
         await callout(`Icicle Orbs x${ev.orbSum}`, 900);

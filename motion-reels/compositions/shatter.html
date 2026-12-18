@@ -1,0 +1,74 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+
+    .p { position: absolute; left: 0; top: 0; opacity: 0; }
+    .p.spark { border-radius: 50%; background: radial-gradient(circle, #fff 24%, #a5f3fc 55%, transparent 72%); }
+    .p.shard { clip-path: polygon(50% 0, 100% 42%, 58% 100%, 0 58%); background: linear-gradient(155deg, #ffffff, #cffafe 40%, #7dd3fc 75%, #a5b4fc); }
+    .p.puff { border-radius: 50%; background: radial-gradient(circle, #fff 20%, rgba(240, 249, 255, .75) 50%, transparent 72%); }
+    .p.flake { color: #fff; filter: drop-shadow(0 0 3px rgba(165, 243, 252, .95)); }
+    .p.star { background: radial-gradient(circle, #fff 14%, transparent 20%), conic-gradient(from 45deg, transparent 0 10%, #fff 12.5%, transparent 15% 35%, #fff 37.5%, transparent 40% 60%, #fff 62.5%, transparent 65% 85%, #fff 87.5%, transparent 90%);
+      -webkit-mask: radial-gradient(circle, #000 28%, transparent 70%); mask: radial-gradient(circle, #000 28%, transparent 70%); filter: drop-shadow(0 0 3px #a5f3fc); }
+    .p.ray { transform-origin: 0 50%; border-radius: 3px; background: linear-gradient(90deg, rgba(255,255,255,0), #fff 40%, rgba(165,243,252,0)); }
+
+    #sh-flash { position: absolute; left: 96px; top: 96px; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; opacity: 0;
+      background: radial-gradient(closest-side, #fff, rgba(207, 250, 254, .8) 35%, rgba(165, 243, 252, .25) 65%, transparent); }
+    #sh-ring { position: absolute; left: 96px; top: 96px; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; opacity: 0;
+      border: 5px solid rgba(255, 255, 255, .95); box-shadow: 0 0 12px #a5f3fc, inset 0 0 12px #a5f3fc; }
+    #sh-parts { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="shatter" data-layout-allow-overflow data-width="192" data-height="192">
+
+    <div id="sh-flash" class="clip" data-start="0" data-duration="0.6"></div>
+    <div id="sh-ring" class="clip" data-start="0" data-duration="0.6"></div>
+    <div id="sh-parts" class="clip" data-start="0" data-duration="0.6"></div>
+  </div>
+  <script>
+    (() => {
+      let seed = 77;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const R = (a, b) => a + rnd() * (b - a);
+      const tl = gsap.timeline({ paused: true });
+
+        const FLAKE = "<svg viewBox=\"0 0 20 20\" width=\"100%\" height=\"100%\"><g stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9\"/></g></svg>";
+        const parts = [];
+        function add(host, o) {
+          const el = document.createElement("i");
+          el.className = "p " + o.kind;
+          if (o.kind === "flake") el.innerHTML = FLAKE;
+          const s = o.size;
+          if (o.kind === "ray") Object.assign(el.style, { width: s * 5 + "px", height: "3px", marginTop: "-1.5px" });
+          else Object.assign(el.style, { width: s + "px", height: s + "px", marginLeft: -s / 2 + "px", marginTop: -s / 2 + "px" });
+          host.appendChild(el);
+          parts.push({ el, spin: 0, g: 0, fade: 0.5, grow: -0.5, ...o });
+        }
+        const easeOut = (u) => 1 - (1 - u) * (1 - u) * (1 - u);
+        function draw(t) {
+          for (const p of parts) {
+            let age = t - p.t0;
+            if (p.loop) age = ((age % p.loop) + p.loop) % p.loop;
+            if (age < 0 || age > p.life) { p.el.style.opacity = 0; continue; }
+            const u = age / p.life;
+            const x = p.x + p.dx * easeOut(u), y = p.y + p.dy * easeOut(u) + 0.5 * p.g * age * age;
+            let sc = p.twinkle ? Math.sin(u * Math.PI) : 1 + p.grow * u;
+            const op = p.twinkle ? Math.sin(u * Math.PI) : Math.min(1, u / 0.1) * (u > p.fade ? 1 - (u - p.fade) / (1 - p.fade) : 1);
+            const rot = p.kind === "ray" ? p.ang : p.spin * age;
+            p.el.style.opacity = op;
+            p.el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${Math.max(0, sc)})`;
+          }
+        }
+
+      tl.fromTo("#sh-flash", { scale: 0.3, opacity: 1 }, { scale: 1.25, opacity: 0, duration: 0.3, ease: "power2.out" }, 0);
+      tl.fromTo("#sh-ring", { scale: 0.25, opacity: 1 }, { scale: 1.45, opacity: 0, duration: 0.42, ease: "power2.out" }, 0.02);
+      const host = document.getElementById("sh-parts");
+      for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2 + R(-0.2, 0.2), d = R(55, 88);
+        add(host, { kind: "shard", t0: R(0, 0.04), life: R(0.42, 0.56), x: 96, y: 96, dx: Math.cos(a) * d, dy: Math.sin(a) * d, g: 140, size: R(12, 22), spin: R(-500, 500), grow: -0.4 }); }
+      for (let i = 0; i < 12; i++) { const a = rnd() * Math.PI * 2, d = R(30, 80);
+        add(host, { kind: "spark", t0: R(0, 0.08), life: R(0.3, 0.5), x: 96, y: 96, dx: Math.cos(a) * d, dy: Math.sin(a) * d, size: R(6, 11) }); }
+      const clock = { t: 0 };
+      tl.fromTo(clock, { t: 0 }, { t: 0.6, duration: 0.6, ease: "none", onUpdate: () => draw(clock.t) }, 0);
+      draw(0);
+      window.__timelines["shatter"] = tl;
+    })();
+  </script>
+</template>

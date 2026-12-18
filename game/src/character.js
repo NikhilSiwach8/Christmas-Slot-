@@ -16,6 +16,13 @@ import blow from '../assets/queen/blow.webp';
 import flake from '../assets/queen/flake.webp';
 import wave from '../assets/queen/wave.webp';
 import look from '../assets/queen/look.webp';
+import { fxOn } from './fx.js';
+
+// Rendered action clips (motion-queen/, HyperFrames). The 640×600 clip holds her
+// 352×528 box at its bottom right, so effects can fly out toward the board.
+/* global __QFX_BASE__ */
+const QFX_BASE = typeof __QFX_BASE__ !== 'undefined' ? __QFX_BASE__ : './assets/queen-fx/';
+const FRONT = new Set(['epic', 'bonus', 'bigWin']);
 
 const ABORT = Symbol('abort');
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -67,8 +74,68 @@ export class Character {
     this.reacting = false;
     this.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.pose('idle');
+    if (fxOn) this.initClips();
     this.ambient();
     this.idle();
+  }
+
+  // ---------------------------------------------------------------- rendered clips
+  // Every action has its own clip; the idle clip loops between them. The painted
+  // poses above stay underneath as the fallback if a clip can't play.
+  initClips() {
+    const box = document.createElement('div');
+    box.className = 'q-clips';
+    this.host.append(box);
+    this.clips = {};
+    for (const name of ['idle', ...Object.keys(IDLE), ...Object.keys(REACTIONS)]) {
+      const v = document.createElement('video');
+      v.src = `${QFX_BASE}${name}.webm`;
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      v.className = 'qclip';
+      v.setAttribute('aria-hidden', 'true');
+      v.addEventListener('error', () => { v.dataset.broken = '1'; });
+      box.append(v);
+      this.clips[name] = v;
+    }
+    const idle = this.clips.idle;
+    idle.loop = true;
+    idle.addEventListener('playing', () => { idle.classList.add('on'); this.host.classList.add('clipmode'); }, { once: true });
+    idle.play().catch(() => {});
+  }
+  usable(name) {
+    const v = this.clips?.[name];
+    return v && !v.dataset.broken && this.host.classList.contains('clipmode') && v.readyState >= 2;
+  }
+  async playClip(name) {
+    const v = this.clips[name], idle = this.clips.idle, tok = this.token;
+    if (FRONT.has(name)) this.host.classList.add('front');
+    v.currentTime = 0;
+    try { await v.play(); } catch { throw ABORT; }
+    v.classList.add('on');
+    idle.classList.remove('on');
+    await new Promise((res, rej) => {
+      const done = () => { clearInterval(watch); v.onended = null; res(); };
+      v.onended = done;
+      // Interrupted by another action, or stalled: hand back control.
+      const limit = performance.now() + (v.duration || 5) * 1000 + 1500;
+      const watch = setInterval(() => {
+        if (tok !== this.token) { clearInterval(watch); v.onended = null; rej(ABORT); }
+        else if (performance.now() > limit) done();
+      }, 100);
+    }).finally(() => {
+      // The clip ends on the idle pose; restart the loop from that frame and cross-fade.
+      // If another action took over, stop() has already brought the idle loop back.
+      if (tok === this.token) this.showIdle(true);
+      v.classList.remove('on');
+      setTimeout(() => { if (!v.classList.contains('on')) v.pause(); }, 200);
+    });
+  }
+  showIdle(restart) {
+    const idle = this.clips?.idle;
+    if (!idle) return;
+    if (restart) idle.currentTime = 0;
+    idle.play().catch(() => {});
+    idle.classList.add('on');
   }
 
   // ---------------------------------------------------------------- plumbing
@@ -102,13 +169,20 @@ export class Character {
   }
   stop() {
     this.token++;
+    if (this.clips) {
+      for (const [k, v] of Object.entries(this.clips)) if (k !== 'idle') v.classList.remove('on');
+      this.showIdle(false);
+    }
     for (const a of this.anims) a.cancel();
     this.anims.clear();
     this.host.classList.remove('front', 'charged');
   }
-  async run(fn, isReaction) {
+  async run(fn, isReaction, name) {
     const tok = this.token;
-    try { await fn.call(this); } catch (e) { if (e !== ABORT) console.error(e); }
+    try {
+      if (name && this.usable(name)) await this.playClip(name);
+      else await fn.call(this);
+    } catch (e) { if (e !== ABORT) console.error(e); }
     if (tok === this.token) {
       this.pose('idle');
       this.host.classList.remove('front', 'charged');
@@ -154,7 +228,7 @@ export class Character {
   // A few sparkles drift off the crystal all the time so she never looks frozen.
   ambient() {
     const loop = () => {
-      if (!document.hidden && !this.reduce && POSES[this.current].orb) {
+      if (!document.hidden && !this.reduce && !this.host.classList.contains('clipmode') && POSES[this.current]?.orb) {
         this.burst(this.orb(), 1, { kind: 'spark', dist: [14, 40], dur: [900, 1500], size: [4, 7], rise: 20 });
       }
       setTimeout(loop, rand(500, 1100));
@@ -170,7 +244,7 @@ export class Character {
       let name;
       do name = names[Math.floor(Math.random() * names.length)]; while (name === last && names.length > 1);
       last = name;
-      await this.run(IDLE[name], false);
+      await this.run(IDLE[name], false, name);
     }
   }
 
@@ -181,7 +255,7 @@ export class Character {
     if (!fn) return Promise.resolve();
     this.stop();
     this.reacting = true;
-    return this.run(fn, true);
+    return this.run(fn, true, name);
   }
 
   // Public: play a reaction, interrupting anything in progress.
@@ -190,7 +264,7 @@ export class Character {
     if (!fn) return Promise.resolve();
     this.stop();
     this.reacting = true;
-    return this.run(fn, true);
+    return this.run(fn, true, name);
   }
 }
 

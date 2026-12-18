@@ -1,0 +1,359 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[{"id":"action","type":"enum","label":"Action","default":"idle","options":[{"value":"idle","label":"Idle loop"},{"value":"wave","label":"Wave"},{"value":"lookAround","label":"Look around"},{"value":"twirlStaff","label":"Twirl staff"},{"value":"catchSnowflake","label":"Catch snowflake"},{"value":"blowFrost","label":"Blow frost"},{"value":"hum","label":"Hum"},{"value":"staffTap","label":"Staff tap"},{"value":"win","label":"Small win"},{"value":"cast","label":"Cast (orbs)"},{"value":"frostTouch","label":"Frost Touch"},{"value":"blizzard","label":"Blizzard"},{"value":"bigWin","label":"Big win"},{"value":"cheer","label":"Cheer"},{"value":"epic","label":"Epic win"},{"value":"bonus","label":"Bonus"},{"value":"bow","label":"Bow"}]}]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=640, height=600" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* The Snow Queen's actions, one clip each (render.sh). The 640×600 canvas keeps her
+         352×528 box at the bottom right, so effects have room to fly toward the board. */
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 640px; height: 600px; overflow: hidden; background: transparent; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+      #q-box { position: absolute; left: 288px; top: 72px; width: 352px; height: 528px; }
+      #q-aura { position: absolute; left: -60px; right: -60px; top: -40px; bottom: 30px; border-radius: 50%; opacity: 0;
+        background: radial-gradient(closest-side, rgba(255, 255, 255, .8), rgba(165, 243, 252, .5) 35%, rgba(196, 181, 253, .3) 62%, transparent); }
+      #q-shadow { position: absolute; left: 15%; right: 15%; bottom: 0; height: 6%; border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(30, 27, 75, .45), transparent); }
+      #q-body, #q-squash, #q-breathe { position: absolute; inset: 0; }
+      .q-pose { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0;
+        filter: drop-shadow(0 8px 12px rgba(30, 27, 75, .35)); }
+      #q-glow { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+      #q-glow i { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(165, 243, 252, .55) 42%, transparent); mix-blend-mode: screen; }
+      #q-fx { position: absolute; inset: 0; }
+      .p { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+      .p.spark { border-radius: 50%; background: radial-gradient(circle, #fff 22%, var(--c) 55%, transparent 72%); }
+      .p.puff { border-radius: 50%; background: radial-gradient(circle, #fff, rgba(224, 242, 254, .45) 65%, transparent); }
+      .p.flake { color: #fff; filter: drop-shadow(0 0 4px rgba(165, 243, 252, .95)); }
+      .p.flake svg { width: 100%; height: 100%; display: block; }
+      .p.note { font: 700 22px/1 "EB Garamond", serif; color: #e0e7ff; text-shadow: 0 0 6px rgba(165, 243, 252, .95), 0 1px 2px rgba(55, 48, 163, .6); }
+      .p.streak { height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff 70%, #e0f2fe); filter: drop-shadow(0 0 5px #a5f3fc); }
+      .p.shard { clip-path: polygon(50% 0, 100% 45%, 55% 100%, 0 55%); background: linear-gradient(160deg, #fff, #a5f3fc 50%, #818cf8); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-layout-allow-overflow data-start="0" data-duration="5" data-width="640" data-height="600">
+      <div id="q-box" class="clip" data-start="0" data-duration="5" data-track-index="0">
+        <div id="q-aura"></div>
+        <div id="q-shadow"></div>
+        <div id="q-body"><div id="q-squash"><div id="q-breathe">
+          <img class="q-pose" id="p-idle" src="assets/idle.webp" alt="" />
+          <img class="q-pose" id="p-bow" src="assets/bow.webp" alt="" />
+          <img class="q-pose" id="p-epic" src="assets/epic.webp" alt="" />
+          <img class="q-pose" id="p-cheer" src="assets/cheer.webp" alt="" />
+          <img class="q-pose" id="p-raise" src="assets/raise.webp" alt="" />
+          <img class="q-pose" id="p-swirl" src="assets/swirl.webp" alt="" />
+          <img class="q-pose" id="p-point" src="assets/point.webp" alt="" />
+          <img class="q-pose" id="p-tap" src="assets/tap.webp" alt="" />
+          <img class="q-pose" id="p-hum" src="assets/hum.webp" alt="" />
+          <img class="q-pose" id="p-twirl" src="assets/twirl.webp" alt="" />
+          <img class="q-pose" id="p-blow" src="assets/blow.webp" alt="" />
+          <img class="q-pose" id="p-flake" src="assets/flake.webp" alt="" />
+          <img class="q-pose" id="p-wave" src="assets/wave.webp" alt="" />
+          <img class="q-pose" id="p-look" src="assets/look.webp" alt="" />
+          <div id="q-glow"><i></i></div>
+        </div></div></div>
+      </div>
+      <div id="q-fx" class="clip" data-start="0" data-duration="5" data-track-index="1"></div>
+    </div>
+    <script>
+      (() => {
+        const action = (window.__hyperframes?.getVariables?.() || {}).action || "idle";
+        const DUR = { idle: 4, wave: 2.2, lookAround: 2.4, twirlStaff: 2, catchSnowflake: 2.8, blowFrost: 2.2, hum: 3, staffTap: 1.8,
+          win: 1.4, cast: 1.3, frostTouch: 1.6, blizzard: 2.4, bigWin: 2.4, cheer: 1.3, epic: 5, bonus: 4, bow: 3.6 };
+        const D = DUR[action] || 4;
+        let seed = 1 + [...action].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        const R = (a, b) => a + rnd() * (b - a);
+        const tl = gsap.timeline({ paused: true });
+
+        // Pose space (440×660) → clip pixels.
+        const QX = 288, QY = 72, S = 0.8;
+        const P = ([x, y]) => [QX + x * S, QY + y * S];
+        const ORB = { idle: [87, 145], bow: [64, 50], epic: [182, 78], cheer: [142, 58], raise: [176, 80], swirl: [78, 180], point: [98, 162],
+          tap: [65, 124], hum: [55, 110], twirl: null, blow: [382, 145], flake: [72, 146], wave: [54, 106], look: [85, 135] };
+        const MOUTH = [214, 214], HAND = [340, 120], PALM = [362, 160], FOOT = [86, 600], HEART = [220, 300];
+        const BODY = "50% 96%";
+        gsap.set(["#q-body", "#q-squash", "#q-breathe"], { transformOrigin: BODY });
+        gsap.set("#q-shadow", { transformOrigin: "50% 50%" });
+        gsap.set("#q-aura", { transformOrigin: "50% 60%" });
+
+        // ------------------------------------------------ poses
+        let cur = "idle";
+        const glowAt = (name) => { const o = ORB[name]; return o ? { x: o[0] * S, y: o[1] * S } : null; };
+        tl.set(".q-pose", { opacity: 0 }, 0).set("#p-idle", { opacity: 1 }, 0).set("#q-glow", glowAt("idle"), 0);
+        function pose(name, t, fade = 0.16) {
+          if (name === cur) return;
+          tl.to("#p-" + cur, { opacity: 0, duration: fade, ease: "power1.inOut" }, t);
+          tl.fromTo("#p-" + name, { opacity: 0 }, { opacity: 1, duration: fade, ease: "power1.inOut" }, t);
+          // A squash-and-settle sells the change as movement.
+          tl.fromTo("#q-squash", { scaleX: 0.965, scaleY: 1.035 }, { scaleX: 1, scaleY: 1, duration: 0.45, ease: "elastic.out(1, .45)" }, t);
+          const g = glowAt(name);
+          tl.to("#q-glow", { opacity: 0, duration: fade * 0.6 }, t);
+          if (g) { tl.set("#q-glow", g, t + fade * 0.6); tl.to("#q-glow", { opacity: 1, duration: fade }, t + fade * 0.6); }
+          cur = name;
+        }
+
+        // ------------------------------------------------ always-on life
+        const cycles = Math.max(1, Math.round(D / 2));
+        tl.fromTo("#q-breathe", { scaleX: 1, scaleY: 1 }, { scaleX: 1.006, scaleY: 1.014, duration: D / cycles, ease: "sine.inOut", yoyo: true, repeat: cycles - 1 }, 0);
+        const pulses = Math.max(2, Math.round(D / 1)) & ~1;
+        tl.fromTo("#q-glow i", { opacity: 0.4, scale: 0.85 }, { opacity: 0.95, scale: 1.12, duration: D / pulses, ease: "sine.inOut", yoyo: true, repeat: pulses - 1 }, 0);
+
+        // ------------------------------------------------ body moves
+        function hop(t, h, dur = 0.6) {
+          tl.to("#q-squash", { scaleX: 1.05, scaleY: 0.93, duration: 0.1, ease: "power2.out" }, t);
+          tl.to("#q-squash", { scaleX: 0.97, scaleY: 1.05, duration: 0.12, ease: "power2.out" }, t + 0.1);
+          tl.to("#q-body", { y: -h, duration: dur * 0.42, ease: "power2.out" }, t + 0.1);
+          tl.to("#q-body", { y: 0, duration: dur * 0.38, ease: "power2.in" }, t + 0.1 + dur * 0.42);
+          tl.to("#q-squash", { scaleX: 1.06, scaleY: 0.92, duration: 0.08, ease: "power1.out" }, t + 0.1 + dur * 0.8);
+          tl.to("#q-squash", { scaleX: 1, scaleY: 1, duration: 0.4, ease: "elastic.out(1, .4)" }, t + 0.18 + dur * 0.8);
+          tl.to("#q-shadow", { scale: 1 - h / 90, opacity: 1 - h / 70, duration: dur * 0.42, ease: "power2.out" }, t + 0.1);
+          tl.to("#q-shadow", { scale: 1, opacity: 1, duration: dur * 0.38, ease: "power2.in" }, t + 0.1 + dur * 0.42);
+          return t + 0.1 + dur * 0.8 + 0.3;
+        }
+        function sway(t, degs, dur, ease = "sine.inOut") {
+          const step = dur / (degs.length - 1);
+          degs.slice(1).forEach((d, i) => tl.to("#q-body", { rotation: d, duration: step, ease }, t + i * step));
+        }
+        function shift(t, x, dur, hold) {
+          tl.to("#q-body", { x, duration: dur, ease: "power2.out" }, t);
+          tl.to("#q-body", { x: 0, duration: dur, ease: "power2.inOut" }, t + dur + hold);
+        }
+        function aura(t, dur, peak = 1) {
+          tl.fromTo("#q-aura", { opacity: 0, scale: 0.6 }, { opacity: peak, scale: 1.12, duration: dur * 0.25, ease: "power2.out" }, t);
+          tl.to("#q-aura", { opacity: peak * 0.8, scale: 1, duration: dur * 0.5, ease: "sine.inOut" }, t + dur * 0.25);
+          tl.to("#q-aura", { opacity: 0, scale: 1.05, duration: dur * 0.25, ease: "power1.in" }, t + dur * 0.75);
+        }
+        function charge(t, dur) {
+          tl.to("#q-glow i", { scale: 1.9, duration: 0.25, ease: "back.out(2)", overwrite: false }, t);
+          tl.to("#q-glow i", { scale: 1, duration: 0.35, ease: "power2.in", overwrite: false }, t + dur);
+        }
+
+        // ------------------------------------------------ particles
+        // Every particle is a pure function of time, so any frame renders the same.
+        const FLAKE = '<svg viewBox="0 0 20 20"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9"/></g></svg>';
+        const COLORS = ["#ffffff", "#bae6fd", "#c4b5fd", "#f5d0fe", "#a5f3fc"];
+        const fx = document.getElementById("q-fx");
+        const parts = [];
+        function add(o) {
+          const el = document.createElement("i");
+          el.className = "p " + o.kind;
+          if (o.kind === "flake") el.innerHTML = FLAKE;
+          if (o.kind === "note") el.textContent = rnd() < 0.5 ? "♪" : "♫";
+          const s = o.size;
+          if (o.kind === "streak") Object.assign(el.style, { width: s * 6 + "px", marginLeft: -s * 3 + "px", marginTop: "-2px" });
+          else if (o.kind !== "note") Object.assign(el.style, { width: s + "px", height: s + "px", marginLeft: -s / 2 + "px", marginTop: -s / 2 + "px" });
+          el.style.setProperty("--c", COLORS[parts.length % 5]);
+          fx.appendChild(el);
+          parts.push({ el, ...o });
+        }
+        // Radial burst from a pose point. dir/spread in degrees, dist in clip px.
+        function burst(t, at, n, { dir = 0, spread = 360, dist = [30, 90], life = [0.6, 1.1], kind = "spark", size = [6, 11], g = 0, rise = 0, poseSpace = true } = {}) {
+          const [x, y] = poseSpace ? P(at) : at;
+          for (let i = 0; i < n; i++) {
+            const a = ((dir + R(-spread / 2, spread / 2)) * Math.PI) / 180, d = R(...dist);
+            add({ kind, t0: t + i * 0.012, life: R(...life), x, y, dx: Math.cos(a) * d, dy: Math.sin(a) * d - rise, g, size: R(...size), spin: R(-300, 300) });
+          }
+        }
+        // Particles that circle the body (twirl).
+        function ring(t, n, dur) {
+          const [cx, cy] = P(HEART);
+          for (let i = 0; i < n; i++) add({ kind: i % 3 ? "spark" : "flake", t0: t + i * 0.02, life: dur, orbit: { cx, cy: cy - 40, rx: 175, ry: 46, ph: (i / n) * Math.PI * 2, rise: -120 }, size: R(7, 14) });
+        }
+        // Idle: sparkles lift off the crystal forever; positions wrap every D seconds.
+        function idleSparks(n) {
+          const o = ORB.idle;
+          for (let i = 0; i < n; i++) {
+            const a = R(-150, -30) * Math.PI / 180, d = R(18, 44);
+            add({ kind: "spark", t0: (i / n) * D, life: R(1.1, 1.6), x: P(o)[0] + R(-6, 6), y: P(o)[1] + R(-6, 6), dx: Math.cos(a) * d, dy: Math.sin(a) * d - 16, g: 0, size: R(4, 7), loop: D });
+          }
+        }
+        const ease = (u) => 1 - (1 - u) * (1 - u);
+        function draw(t) {
+          for (const p of parts) {
+            let age = t - p.t0;
+            if (p.loop) age = ((age % p.loop) + p.loop) % p.loop;
+            if (age < 0 || age > p.life) { p.el.style.opacity = 0; continue; }
+            const u = age / p.life;
+            let x, y, rot = p.spin * age, sc = 1 - u * 0.5;
+            if (p.orbit) {
+              const o = p.orbit, a = o.ph + u * Math.PI * 3.2;
+              x = o.cx + Math.cos(a) * o.rx * (0.6 + u * 0.5); y = o.cy + Math.sin(a) * o.ry + o.rise * u; sc = Math.sin(a) > 0 ? 1.15 : 0.75;
+            } else {
+              x = p.x + p.dx * ease(u); y = p.y + p.dy * ease(u) + 0.5 * p.g * age * age;
+            }
+            if (p.kind === "streak") rot = (Math.atan2(p.dy, p.dx) * 180) / Math.PI;
+            if (p.kind === "note") { x += Math.sin(age * 7) * 6; rot = Math.sin(age * 5) * 14; sc = 0.7 + u * 0.4; }
+            const op = Math.min(1, u / 0.12) * (u > 0.55 ? 1 - (u - 0.55) / 0.45 : 1);
+            p.el.style.opacity = op;
+            p.el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${sc})`;
+          }
+        }
+
+        // ------------------------------------------------ actions (each ends back on the idle pose)
+        const A = {
+          idle() {
+            tl.fromTo("#q-body", { rotation: -0.6 }, { rotation: 0.6, duration: D / 2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+            idleSparks(7);
+          },
+          wave() {
+            pose("wave", 0.05);
+            sway(0.1, [0, 2.4, -1.2, 2.4, -1.2, 0], 1.8);
+            burst(0.3, HAND, 8, { dist: [16, 46], size: [5, 9], rise: 10 });
+            burst(1.0, HAND, 6, { dist: [16, 40], size: [5, 8], rise: 10 });
+            pose("idle", D - 0.3);
+          },
+          lookAround() {
+            pose("look", 0.05, 0.25);
+            shift(0.1, -7, 0.5, 1.1);
+            burst(0.6, ORB.look, 5, { dist: [12, 32], size: [4, 7], rise: 14 });
+            pose("idle", D - 0.35, 0.25);
+          },
+          twirlStaff() {
+            pose("twirl", 0.05);
+            sway(0.05, [0, -2.5, 2.5, 0], 1.5);
+            ring(0.1, 26, 1.5);
+            burst(0.9, [110, 130], 10, { kind: "flake", dist: [30, 90], size: [10, 16], g: 30 });
+            pose("idle", D - 0.3);
+          },
+          catchSnowflake() {
+            const [hx, hy] = P(PALM);
+            add({ kind: "flake", t0: 0.05, life: 1.3, x: hx + 40, y: hy - 170, dx: -40, dy: 170, g: 0, size: 18, spin: 240 });
+            pose("flake", 1.2);
+            burst(1.3, PALM, 12, { dist: [10, 46], size: [5, 9] });
+            hop(1.3, 8, 0.45);
+            pose("idle", D - 0.3);
+          },
+          blowFrost() {
+            pose("blow", 0.05);
+            sway(0.1, [0, -1.6, -1.6, 0], 1.8);
+            burst(0.3, MOUTH, 16, { kind: "puff", dir: 182, spread: 26, dist: [140, 270], life: [0.8, 1.3], size: [14, 26] });
+            burst(0.4, MOUTH, 14, { kind: "flake", dir: 182, spread: 34, dist: [180, 300], life: [0.9, 1.4], size: [9, 15] });
+            burst(0.45, MOUTH, 8, { kind: "streak", dir: 180, spread: 16, dist: [200, 300], life: [0.6, 0.9], size: [6, 10] });
+            pose("idle", D - 0.3);
+          },
+          hum() {
+            pose("hum", 0.05);
+            sway(0.1, [0, 2.6, -2.6, 2.6, -2.6, 0], 2.7);
+            [0.2, 0.9, 1.6, 2.2].forEach((t) => burst(t, [250, 190], 2, { kind: "note", dir: -65, spread: 40, dist: [60, 110], life: [1.2, 1.6], size: [20, 20] }));
+            pose("idle", D - 0.3);
+          },
+          staffTap() {
+            pose("tap", 0.05);
+            const land = hop(0.1, 6, 0.42);
+            burst(0.5, FOOT, 14, { kind: "puff", dir: -90, spread: 170, dist: [16, 60], life: [0.5, 0.9], size: [10, 20] });
+            burst(0.5, ORB.tap, 10, { dist: [20, 60], size: [5, 9] });
+            pose("idle", Math.max(land, D - 0.3));
+          },
+          win() {
+            pose("wave", 0.04);
+            hop(0.08, 9, 0.5);
+            sway(0.1, [0, 2, -1, 0], 1.0);
+            burst(0.25, HAND, 10, { dist: [16, 54], size: [5, 9], rise: 8 });
+            pose("idle", D - 0.3);
+          },
+          cast() {
+            pose("swirl", 0.04);
+            charge(0.1, 0.6);
+            sway(0.05, [0, -2, 0], 0.9);
+            burst(0.2, ORB.swirl, 16, { dist: [20, 90], size: [5, 10] });
+            burst(0.45, ORB.swirl, 8, { kind: "flake", dist: [40, 100], size: [9, 14] });
+            pose("idle", D - 0.3);
+          },
+          frostTouch() {
+            pose("point", 0.04);
+            charge(0.08, 0.8);
+            shift(0.22, 6, 0.12, 0.7);
+            burst(0.22, ORB.point, 18, { kind: "streak", dir: 186, spread: 14, dist: [220, 330], life: [0.45, 0.7], size: [6, 10] });
+            burst(0.25, ORB.point, 16, { kind: "spark", dir: 186, spread: 30, dist: [150, 300], life: [0.6, 0.9], size: [6, 11] });
+            burst(0.3, ORB.point, 6, { kind: "shard", dir: 186, spread: 40, dist: [120, 260], life: [0.6, 0.9], size: [10, 16] });
+            pose("idle", D - 0.3);
+          },
+          blizzard() {
+            pose("swirl", 0.04);
+            charge(0.08, 1.8);
+            pose("raise", 0.5);
+            hop(0.45, 6, 0.4);
+            [0.6, 0.95, 1.3, 1.65].forEach((t, i) => {
+              burst(t, ORB.raise, 9, { kind: "flake", dir: 192 + (i % 2) * 18, spread: 50, dist: [220, 330], life: [0.8, 1.1], size: [10, 18], g: 40 });
+              burst(t, ORB.raise, 5, { kind: "streak", dir: 190 + (i % 2) * 16, spread: 24, dist: [240, 330], life: [0.5, 0.7], size: [6, 10] });
+            });
+            pose("idle", D - 0.3);
+          },
+          bigWin() {
+            pose("cheer", 0.04);
+            aura(0.04, 2.1, 0.7);
+            const t1 = hop(0.08, 26, 0.6);
+            hop(t1 - 0.05, 18, 0.55);
+            burst(0.35, HEART, 24, { kind: "flake", dist: [80, 220], life: [0.9, 1.4], size: [10, 18], g: 60 });
+            burst(0.4, ORB.cheer, 14, { dist: [30, 110], size: [6, 10] });
+            pose("idle", D - 0.3);
+          },
+          cheer() {
+            pose("cheer", 0.04);
+            hop(0.06, 20, 0.55);
+            burst(0.3, [200, 160], 14, { kind: "flake", dist: [40, 120], size: [9, 15], g: 40 });
+            pose("idle", D - 0.3);
+          },
+          epic() {
+            aura(0.05, 4.7, 1);
+            pose("swirl", 0.04);
+            charge(0.06, 0.6);
+            sway(0.04, [0, -4, 4, 0], 0.7);
+            ring(0.1, 22, 0.9);
+            pose("epic", 0.75);
+            burst(0.8, HEART, 40, { kind: "flake", dist: [140, 300], life: [1.1, 1.7], size: [12, 22], g: 50 });
+            let t = hop(0.75, 34, 0.75);
+            burst(1.2, ORB.epic, 26, { dist: [40, 160], size: [6, 12] });
+            t = hop(t - 0.05, 26, 0.65);
+            burst(2.1, ORB.epic, 26, { kind: "flake", dist: [80, 230], size: [10, 18], g: 40 });
+            burst(2.15, ORB.epic, 10, { kind: "shard", dist: [90, 220], size: [10, 16], g: 60 });
+            t = hop(t - 0.05, 18, 0.55);
+            pose("cheer", 3.75);
+            burst(3.8, [220, 200], 18, { dist: [40, 140], size: [6, 10] });
+            hop(3.78, 14, 0.5);
+            pose("idle", D - 0.3);
+          },
+          bonus() {
+            aura(0.05, 3.8, 0.9);
+            pose("swirl", 0.04);
+            charge(0.06, 3);
+            ring(0.1, 18, 0.9);
+            pose("raise", 0.55);
+            tl.to("#q-body", { y: -12, duration: 0.5, ease: "power2.out" }, 0.6);
+            tl.to("#q-body", { y: 0, duration: 0.45, ease: "power2.in" }, 2.6);
+            tl.to("#q-shadow", { scale: 0.85, opacity: 0.8, duration: 0.5 }, 0.6);
+            tl.to("#q-shadow", { scale: 1, opacity: 1, duration: 0.45 }, 2.6);
+            burst(1.0, ORB.raise, 30, { kind: "flake", dist: [70, 220], life: [1, 1.5], size: [10, 18], g: 30 });
+            burst(1.7, ORB.raise, 22, { dist: [40, 140], size: [6, 11] });
+            burst(2.3, ORB.raise, 12, { kind: "streak", dir: -90, spread: 120, dist: [120, 200], life: [0.5, 0.8], size: [6, 9] });
+            pose("cheer", 3.05);
+            hop(3.05, 12, 0.45);
+            pose("idle", D - 0.3);
+          },
+          bow() {
+            pose("bow", 0.05, 0.22);
+            tl.to("#q-body", { y: 7, duration: 0.6, ease: "power2.inOut" }, 0.1);
+            tl.to("#q-body", { y: 0, duration: 0.5, ease: "power2.inOut" }, 1.3);
+            burst(0.5, [220, 420], 10, { dist: [40, 120], size: [5, 9], rise: 20 });
+            pose("wave", 1.75);
+            sway(1.8, [0, 2.2, -1.2, 2.2, 0], 1.4);
+            burst(2.0, HAND, 8, { dist: [16, 46], size: [5, 9], rise: 10 });
+            pose("idle", D - 0.3);
+          },
+        };
+        (A[action] || A.idle)();
+
+        const clock = { t: 0 };
+        tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none", onUpdate: () => draw(clock.t) }, 0);
+        draw(0);
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

@@ -22,6 +22,11 @@
   --card-snow: url(../assets/ui/card-snow.webp);
   --card-aurora: url(../assets/ui/card-aurora.webp);
   --logo-img: url(../assets/ui/logo.webp);
+  /* Reel effect sprite strips rendered with HyperFrames (motion-reels/). */
+  --fx-shatter: url(../assets/reel-fx/shatter.webp);
+  --fx-land: url(../assets/reel-fx/land.webp);
+  --fx-sparkle: url(../assets/reel-fx/sparkle.webp);
+  --fx-orb: url(../assets/reel-fx/orb.webp);
   --btn-buy: url(../assets/ui/btn-buy.webp);
   --btn-info: url(../assets/ui/btn-info.webp);
   --btn-spin: url(../assets/ui/btn-spin.webp);
@@ -380,6 +385,20 @@ body.fs-aurora .frame-art { filter: hue-rotate(48deg) saturate(1.3) drop-shadow(
 .info-btn:hover { transform: scale(1.1) rotate(-8deg); filter: drop-shadow(0 6px 10px rgba(30, 27, 75, .4)) drop-shadow(0 0 10px rgba(165, 243, 252, .8)); }
 .info-btn:active { transform: scale(.92); }
 
+/* ---------------------------------------------------------------- HyperFrames reel sprites */
+/* One element per effect, centred on its cell; the strip steps through its frames. */
+.sprite {
+  position: absolute; width: calc(var(--cell) * 1.75); aspect-ratio: 1; pointer-events: none;
+  transform: translate(-50%, -50%); background: var(--img) 0 0 / calc(var(--n) * 100%) 100% no-repeat;
+  animation: spriteRun var(--d) steps(var(--n), jump-none) forwards;
+}
+.sprite.loop { animation-iteration-count: infinite; animation-fill-mode: none; }
+.sprite.shatter { --img: var(--fx-shatter); --n: 18; --d: .6s; filter: drop-shadow(0 0 6px var(--c, #a5f3fc)); }
+.sprite.land { --img: var(--fx-land); --n: 15; --d: .5s; width: calc(var(--cell) * 1.4); }
+.sprite.sparkle { --img: var(--fx-sparkle); --n: 30; --d: 1s; width: calc(var(--cell) * 1.3); filter: drop-shadow(0 0 4px var(--c, #fff)); }
+.sprite.orb { --img: var(--fx-orb); --n: 21; --d: .7s; width: calc(var(--cell) * 2); }
+@keyframes spriteRun { from { background-position: 0 0; } to { background-position: 100% 0; } }
+
 /* ---------------------------------------------------------------- HyperFrames clips */
 .fx-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 #fx-mid { z-index: 9; }
@@ -414,6 +433,11 @@ video.fx.on { opacity: 1; }
 }
 
 /* ---------------------------------------------------------------- the Snow Queen */
+/* Rendered action clips sit over her box (bottom right of a 640×600 canvas holding a 352×528 box). */
+.q-clips { position: absolute; right: 0; bottom: 0; width: calc(100% * 640 / 352); height: calc(100% * 600 / 528); pointer-events: none; }
+.qclip { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .12s linear; }
+.qclip.on { opacity: 1; }
+.queen.clipmode .q-body, .queen.clipmode .q-shadow, .queen.clipmode .q-aura { opacity: 0; transition: opacity .3s; }
 /* Painted poses share one 440×660 canvas; only the .on pose is visible. */
 .queen { position: relative; height: calc(var(--cell) * 4.9 + 30px); aspect-ratio: 2 / 3; }
 .queen.front { z-index: 11; }
