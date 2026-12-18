@@ -43,18 +43,22 @@
           parts.push({ el, spin: 0, g: 0, fade: 0.5, grow: -0.5, ...o });
         }
         const easeOut = (u) => 1 - (1 - u) * (1 - u) * (1 - u);
-        function draw(t) {
+        // Paths are sampled into GSAP keyframes: frames render from the timeline alone, no callbacks.
+        function state(p, age) {
+          const u = age / p.life;
+          const x = p.x + p.dx * easeOut(u), y = p.y + p.dy * easeOut(u) + 0.5 * p.g * age * age;
+          const sc = p.twinkle ? Math.sin(u * Math.PI) : 1 + p.grow * u;
+          const opacity = p.twinkle ? Math.sin(u * Math.PI) : Math.min(1, u / 0.1) * (u > p.fade ? 1 - (u - p.fade) / (1 - p.fade) : 1);
+          return { x, y, rotation: p.kind === "ray" ? p.ang : p.spin * age, scale: Math.max(0, sc), opacity };
+        }
+        function animateParts(D) {
+          const N = 10;
           for (const p of parts) {
-            let age = t - p.t0;
-            if (p.loop) age = ((age % p.loop) + p.loop) % p.loop;
-            if (age < 0 || age > p.life) { p.el.style.opacity = 0; continue; }
-            const u = age / p.life;
-            const x = p.x + p.dx * easeOut(u), y = p.y + p.dy * easeOut(u) + 0.5 * p.g * age * age;
-            let sc = p.twinkle ? Math.sin(u * Math.PI) : 1 + p.grow * u;
-            const op = p.twinkle ? Math.sin(u * Math.PI) : Math.min(1, u / 0.1) * (u > p.fade ? 1 - (u - p.fade) / (1 - p.fade) : 1);
-            const rot = p.kind === "ray" ? p.ang : p.spin * age;
-            p.el.style.opacity = op;
-            p.el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${Math.max(0, sc)})`;
+            if (p.loop) p.t0 = (p.t0 / p.loop) * Math.max(0, D - p.life - 0.02);
+            const frames = [];
+            for (let k = 0; k <= N; k++) frames.push(state(p, (p.life * k) / N));
+            tl.fromTo(p.el, { ...frames[0], opacity: 0 },
+              { keyframes: frames.slice(1).map((f) => ({ ...f, duration: p.life / N, ease: "none" })), immediateRender: false }, p.t0);
           }
         }
 
@@ -65,9 +69,7 @@
         add(host, { kind: "shard", t0: R(0, 0.04), life: R(0.42, 0.56), x: 96, y: 96, dx: Math.cos(a) * d, dy: Math.sin(a) * d, g: 140, size: R(12, 22), spin: R(-500, 500), grow: -0.4 }); }
       for (let i = 0; i < 12; i++) { const a = rnd() * Math.PI * 2, d = R(30, 80);
         add(host, { kind: "spark", t0: R(0, 0.08), life: R(0.3, 0.5), x: 96, y: 96, dx: Math.cos(a) * d, dy: Math.sin(a) * d, size: R(6, 11) }); }
-      const clock = { t: 0 };
-      tl.fromTo(clock, { t: 0 }, { t: 0.6, duration: 0.6, ease: "none", onUpdate: () => draw(clock.t) }, 0);
-      draw(0);
+      animateParts(0.6);
       window.__timelines["shatter"] = tl;
     })();
   </script>

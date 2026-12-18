@@ -40,18 +40,22 @@
           parts.push({ el, spin: 0, g: 0, fade: 0.5, grow: -0.5, ...o });
         }
         const easeOut = (u) => 1 - (1 - u) * (1 - u) * (1 - u);
-        function draw(t) {
+        // Paths are sampled into GSAP keyframes: frames render from the timeline alone, no callbacks.
+        function state(p, age) {
+          const u = age / p.life;
+          const x = p.x + p.dx * easeOut(u), y = p.y + p.dy * easeOut(u) + 0.5 * p.g * age * age;
+          const sc = p.twinkle ? Math.sin(u * Math.PI) : 1 + p.grow * u;
+          const opacity = p.twinkle ? Math.sin(u * Math.PI) : Math.min(1, u / 0.1) * (u > p.fade ? 1 - (u - p.fade) / (1 - p.fade) : 1);
+          return { x, y, rotation: p.kind === "ray" ? p.ang : p.spin * age, scale: Math.max(0, sc), opacity };
+        }
+        function animateParts(D) {
+          const N = 10;
           for (const p of parts) {
-            let age = t - p.t0;
-            if (p.loop) age = ((age % p.loop) + p.loop) % p.loop;
-            if (age < 0 || age > p.life) { p.el.style.opacity = 0; continue; }
-            const u = age / p.life;
-            const x = p.x + p.dx * easeOut(u), y = p.y + p.dy * easeOut(u) + 0.5 * p.g * age * age;
-            let sc = p.twinkle ? Math.sin(u * Math.PI) : 1 + p.grow * u;
-            const op = p.twinkle ? Math.sin(u * Math.PI) : Math.min(1, u / 0.1) * (u > p.fade ? 1 - (u - p.fade) / (1 - p.fade) : 1);
-            const rot = p.kind === "ray" ? p.ang : p.spin * age;
-            p.el.style.opacity = op;
-            p.el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${Math.max(0, sc)})`;
+            if (p.loop) p.t0 = (p.t0 / p.loop) * Math.max(0, D - p.life - 0.02);
+            const frames = [];
+            for (let k = 0; k <= N; k++) frames.push(state(p, (p.life * k) / N));
+            tl.fromTo(p.el, { ...frames[0], opacity: 0 },
+              { keyframes: frames.slice(1).map((f) => ({ ...f, duration: p.life / N, ease: "none" })), immediateRender: false }, p.t0);
           }
         }
 
@@ -59,9 +63,7 @@
       const host = document.getElementById("ld-parts");
       for (let i = 0; i < 14; i++) { const side = i % 2 ? 1 : -1, a = (side > 0 ? R(-70, -15) : R(-165, -110)) * Math.PI / 180, d = R(28, 70);
         add(host, { kind: i % 4 ? "puff" : "spark", t0: R(0, 0.05), life: R(0.32, 0.46), x: 96 + side * R(10, 40), y: 160, dx: Math.cos(a) * d, dy: Math.sin(a) * d, g: 380, size: R(7, 15), grow: 0.2 }); }
-      const clock = { t: 0 };
-      tl.fromTo(clock, { t: 0 }, { t: 0.5, duration: 0.5, ease: "none", onUpdate: () => draw(clock.t) }, 0);
-      draw(0);
+      animateParts(0.5);
       window.__timelines["land"] = tl;
     })();
   </script>

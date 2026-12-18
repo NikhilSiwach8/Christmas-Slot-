@@ -26,13 +26,13 @@
         background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(165, 243, 252, .55) 42%, transparent); mix-blend-mode: screen; }
       #q-fx { position: absolute; inset: 0; }
       .p { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
-      .p.spark { border-radius: 50%; background: radial-gradient(circle, #fff 22%, var(--c) 55%, transparent 72%); }
-      .p.puff { border-radius: 50%; background: radial-gradient(circle, #fff, rgba(224, 242, 254, .45) 65%, transparent); }
-      .p.flake { color: #fff; filter: drop-shadow(0 0 4px rgba(165, 243, 252, .95)); }
+      .p.spark { border-radius: 50%; background: radial-gradient(circle, #fff 30%, var(--c) 58%, transparent 74%); filter: drop-shadow(0 0 8px var(--c)) drop-shadow(0 0 3px #fff) brightness(1.2); }
+      .p.puff { border-radius: 50%; background: radial-gradient(circle, #fff 15%, rgba(224, 242, 254, .7) 55%, transparent 72%); filter: drop-shadow(0 0 8px rgba(165, 243, 252, .8)); }
+      .p.flake { color: #fff; filter: drop-shadow(0 0 5px #a5f3fc) drop-shadow(0 0 10px rgba(196, 181, 253, .8)); }
       .p.flake svg { width: 100%; height: 100%; display: block; }
-      .p.note { font: 700 22px/1 "EB Garamond", serif; color: #e0e7ff; text-shadow: 0 0 6px rgba(165, 243, 252, .95), 0 1px 2px rgba(55, 48, 163, .6); }
-      .p.streak { height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff 70%, #e0f2fe); filter: drop-shadow(0 0 5px #a5f3fc); }
-      .p.shard { clip-path: polygon(50% 0, 100% 45%, 55% 100%, 0 55%); background: linear-gradient(160deg, #fff, #a5f3fc 50%, #818cf8); }
+      .p.note { font: 700 54px/1 "EB Garamond", serif; color: #e0e7ff; text-shadow: 0 0 6px rgba(165, 243, 252, .95), 0 1px 2px rgba(55, 48, 163, .6); }
+      .p.streak { height: 9px; border-radius: 4px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff 70%, #e0f2fe); filter: drop-shadow(0 0 8px #a5f3fc) drop-shadow(0 0 3px #fff); }
+      .p.shard { filter: drop-shadow(0 0 6px #a5f3fc); clip-path: polygon(50% 0, 100% 45%, 55% 100%, 0 55%); background: linear-gradient(160deg, #fff, #a5f3fc 50%, #818cf8); }
     </style>
   </head>
   <body>
@@ -138,6 +138,8 @@
         // Every particle is a pure function of time, so any frame renders the same.
         const FLAKE = '<svg viewBox="0 0 20 20"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9"/></g></svg>';
         const COLORS = ["#ffffff", "#bae6fd", "#c4b5fd", "#f5d0fe", "#a5f3fc"];
+        // Particle boost: size, count and reach, tuned so effects read at the queen's in-game size.
+        const BOOST = { size: 2.6, count: 1.8, dist: 1.35 };
         const fx = document.getElementById("q-fx");
         const parts = [];
         function add(o) {
@@ -145,8 +147,8 @@
           el.className = "p " + o.kind;
           if (o.kind === "flake") el.innerHTML = FLAKE;
           if (o.kind === "note") el.textContent = rnd() < 0.5 ? "♪" : "♫";
-          const s = o.size;
-          if (o.kind === "streak") Object.assign(el.style, { width: s * 6 + "px", marginLeft: -s * 3 + "px", marginTop: "-2px" });
+          const s = (o.size *= BOOST.size);
+          if (o.kind === "streak") Object.assign(el.style, { width: s * 6 + "px", marginLeft: -s * 3 + "px", marginTop: "-4px" });
           else if (o.kind !== "note") Object.assign(el.style, { width: s + "px", height: s + "px", marginLeft: -s / 2 + "px", marginTop: -s / 2 + "px" });
           el.style.setProperty("--c", COLORS[parts.length % 5]);
           fx.appendChild(el);
@@ -155,8 +157,9 @@
         // Radial burst from a pose point. dir/spread in degrees, dist in clip px.
         function burst(t, at, n, { dir = 0, spread = 360, dist = [30, 90], life = [0.6, 1.1], kind = "spark", size = [6, 11], g = 0, rise = 0, poseSpace = true } = {}) {
           const [x, y] = poseSpace ? P(at) : at;
+          n = Math.round(n * BOOST.count);
           for (let i = 0; i < n; i++) {
-            const a = ((dir + R(-spread / 2, spread / 2)) * Math.PI) / 180, d = R(...dist);
+            const a = ((dir + R(-spread / 2, spread / 2)) * Math.PI) / 180, d = R(...dist) * BOOST.dist;
             add({ kind, t0: t + i * 0.012, life: R(...life), x, y, dx: Math.cos(a) * d, dy: Math.sin(a) * d - rise, g, size: R(...size), spin: R(-300, 300) });
           }
         }
@@ -173,25 +176,31 @@
             add({ kind: "spark", t0: (i / n) * D, life: R(1.1, 1.6), x: P(o)[0] + R(-6, 6), y: P(o)[1] + R(-6, 6), dx: Math.cos(a) * d, dy: Math.sin(a) * d - 16, g: 0, size: R(4, 7), loop: D });
           }
         }
+        // Each particle's path is sampled into GSAP keyframes, so every frame renders from
+        // the timeline alone (no update callbacks), whichever way the renderer seeks.
         const ease = (u) => 1 - (1 - u) * (1 - u);
-        function draw(t) {
+        function state(p, age) {
+          const u = age / p.life;
+          let x, y, rot = (p.spin || 0) * age, sc = 1 - u * 0.5;
+          if (p.orbit) {
+            const o = p.orbit, a = o.ph + u * Math.PI * 3.2;
+            x = o.cx + Math.cos(a) * o.rx * (0.6 + u * 0.5); y = o.cy + Math.sin(a) * o.ry + o.rise * u; sc = Math.sin(a) > 0 ? 1.15 : 0.75;
+          } else {
+            x = p.x + p.dx * ease(u); y = p.y + p.dy * ease(u) + 0.5 * (p.g || 0) * age * age;
+          }
+          if (p.kind === "streak") rot = (Math.atan2(p.dy, p.dx) * 180) / Math.PI;
+          if (p.kind === "note") { x += Math.sin(age * 7) * 6; rot = Math.sin(age * 5) * 14; sc = 0.7 + u * 0.4; }
+          const opacity = Math.min(1, u / 0.12) * (u > 0.55 ? 1 - (u - 0.55) / 0.45 : 1);
+          return { x, y, rotation: rot, scale: sc, opacity };
+        }
+        function animateParts() {
+          const N = 12;
           for (const p of parts) {
-            let age = t - p.t0;
-            if (p.loop) age = ((age % p.loop) + p.loop) % p.loop;
-            if (age < 0 || age > p.life) { p.el.style.opacity = 0; continue; }
-            const u = age / p.life;
-            let x, y, rot = p.spin * age, sc = 1 - u * 0.5;
-            if (p.orbit) {
-              const o = p.orbit, a = o.ph + u * Math.PI * 3.2;
-              x = o.cx + Math.cos(a) * o.rx * (0.6 + u * 0.5); y = o.cy + Math.sin(a) * o.ry + o.rise * u; sc = Math.sin(a) > 0 ? 1.15 : 0.75;
-            } else {
-              x = p.x + p.dx * ease(u); y = p.y + p.dy * ease(u) + 0.5 * p.g * age * age;
-            }
-            if (p.kind === "streak") rot = (Math.atan2(p.dy, p.dx) * 180) / Math.PI;
-            if (p.kind === "note") { x += Math.sin(age * 7) * 6; rot = Math.sin(age * 5) * 14; sc = 0.7 + u * 0.4; }
-            const op = Math.min(1, u / 0.12) * (u > 0.55 ? 1 - (u - 0.55) / 0.45 : 1);
-            p.el.style.opacity = op;
-            p.el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${sc})`;
+            if (p.loop) p.t0 = (p.t0 / D) * Math.max(0, D - p.life - 0.02); // loop clips: every particle lives inside [0, D)
+            const frames = [];
+            for (let k = 0; k <= N; k++) frames.push(state(p, (p.life * k) / N));
+            tl.fromTo(p.el, { ...frames[0], opacity: 0 },
+              { keyframes: frames.slice(1).map((f) => ({ ...f, duration: p.life / N, ease: "none" })), immediateRender: false }, p.t0);
           }
         }
 
@@ -199,7 +208,7 @@
         const A = {
           idle() {
             tl.fromTo("#q-body", { rotation: -0.6 }, { rotation: 0.6, duration: D / 2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
-            idleSparks(7);
+            idleSparks(10);
           },
           wave() {
             pose("wave", 0.05);
@@ -349,9 +358,7 @@
         };
         (A[action] || A.idle)();
 
-        const clock = { t: 0 };
-        tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none", onUpdate: () => draw(clock.t) }, 0);
-        draw(0);
+        animateParts();
         window.__timelines["main"] = tl;
       })();
     </script>
