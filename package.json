@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node game/build.mjs && esbuild --servedir=dist --serve=5173",
+    "animator": "node spine-animator/server.mjs",
     "build": "node game/build.mjs",
     "sim": "node game/sim.mjs",
     "check:spec": "python3 -I .claude/skills/slot-mechanics-designer/scripts/check_mechanics_spec.py --input docs/mechanics_spec.json"
