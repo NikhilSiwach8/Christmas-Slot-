@@ -433,27 +433,15 @@ video.fx.on { opacity: 1; }
 }
 
 /* ---------------------------------------------------------------- the Snow Queen */
-/* Rendered action clips sit over her box (bottom right of a 640×600 canvas holding a 352×528 box). */
-.q-clips { position: absolute; right: 0; bottom: 0; width: calc(100% * 640 / 352); height: calc(100% * 600 / 528); pointer-events: none; }
-.qclip { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .12s linear; }
-.qclip.on { opacity: 1; }
-.queen.clipmode .q-body, .queen.clipmode .q-shadow, .queen.clipmode .q-aura { opacity: 0; transition: opacity .3s; }
-/* Painted poses share one 440×660 canvas; only the .on pose is visible. */
+/* Her rig is drawn on a canvas that reaches past the 440×660 box (see character.js PAD). */
 .queen { position: relative; height: calc(var(--cell) * 4.9 + 30px); aspect-ratio: 2 / 3; }
 .queen.front { z-index: 11; }
-.q-body, .q-breathe { position: absolute; inset: 0; transform-origin: 50% 96%; }
-.q-breathe { animation: qBreathe 3.4s ease-in-out infinite alternate; }
-.q-body { animation: qIdleSway 6.5s ease-in-out infinite alternate; }
-.q-pose {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none;
-  opacity: 0; transition: opacity .2s ease-out;
-  filter: drop-shadow(0 10px 16px rgba(30, 27, 75, .35));
-}
-.q-pose.on { opacity: 1; }
+.q-rig { position: absolute; pointer-events: none; filter: drop-shadow(0 10px 16px rgba(30, 27, 75, .35)); }
 /* Soft floor shadow, scaled by hops. */
 .q-shadow {
   position: absolute; left: 14%; right: 14%; bottom: 0; height: 6%; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(30, 27, 75, .45), transparent);
+  transform-origin: 50% 50%;
 }
 /* Halo behind her for the bonus and the big wins. */
 .q-aura {
@@ -461,17 +449,14 @@ video.fx.on { opacity: 1; }
   background: radial-gradient(closest-side, rgba(255, 255, 255, .75), rgba(165, 243, 252, .45) 35%, rgba(196, 181, 253, .3) 60%, transparent);
   filter: blur(6px);
 }
-/* The staff crystal glows wherever it is in the current pose. */
+/* The staff crystal glows wherever the rig puts it. */
 .q-glow {
   position: absolute; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, rgba(255, 255, 255, .9), rgba(165, 243, 252, .55) 40%, transparent);
   mix-blend-mode: screen; animation: qGlow 2.2s ease-in-out infinite alternate;
-  transition: left .2s, top .2s, opacity .2s;
+  transition: opacity .2s;
 }
-.q-glow.off { opacity: 0 !important; animation: none; }
 .queen.charged .q-glow { animation-duration: .5s; width: 34%; }
-@keyframes qBreathe { to { transform: scale(1.008, 1.016); } }
-@keyframes qIdleSway { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
 @keyframes qGlow { from { opacity: .35; scale: .85; } to { opacity: .85; scale: 1.1; } }
 .qfx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .qp { position: absolute; transform: translate(-50%, -50%); animation: qFly var(--t, 1s) cubic-bezier(.15,.7,.35,1) forwards; opacity: 0; }
@@ -493,7 +478,7 @@ video.fx.on { opacity: 1; }
   20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(-18deg) scale(.9); }
 }
-.qp.catch { width: 16px; height: 16px; color: #fff; animation: qCatch 1.3s ease-in forwards; }
+.qp.catch { color: #fff; animation: qCatch 1.3s ease-in forwards; }
 @keyframes qCatch {
   0% { opacity: 0; transform: translate(-50%, calc(-50% + var(--fy))) rotate(0); }
   15% { opacity: 1; }
@@ -756,7 +741,7 @@ video.fx.on { opacity: 1; }
   .buy-card { height: auto; width: min(44vw, 230px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bg, .q-breathe, .q-body, .q-glow, .intro-play.show { animation: none; }
+  .bg, .q-glow, .intro-play.show { animation: none; }
   .cell.win .sym, .cell.win .sym::after, .cell.land-scatter .sym { animation: none !important; }
   .frame-art *, .buy-card, .buy-card::after, .card-fx, .card-fx i, .drift-fill::after, .drift-star, .drift-track.full,
   .banner-card, .modal, .panel, .logo-art, .logo-art::after, .logo-star, .buy-btn, .buy-btn::after, .spin, .spin-swirl, .toggle, .primary { animation: none !important; }

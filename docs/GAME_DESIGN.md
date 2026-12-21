@@ -52,30 +52,28 @@ pine's baked-in checkerboard was removed). Multiplier orbs stay code-drawn so th
 
 An original chibi Snow Queen stands to the right of the board (above its top-right corner on phones):
 silver-lilac hair, a tiara, a lilac-to-ice gown with a fur hem, a teal-to-violet cape and a crystal staff.
-She is 14 painted poses (`game/assets/queen/*.webp`, 440×660) stacked in one box and cross-faded per action;
-motion on top is CSS and the Web Animations API (`game/src/character.js`).
-Every pose shares one canvas with the feet on the same baseline, so a swap never jumps.
+She is a skeletal cut-out rig in Spine 4.1 JSON (`game/assets/queen-rig/queen.json`), built from the idle painting
+(`game/assets/queen/idle.webp`, 440×660) and drawn on a canvas by `game/src/spine-lite.js`.
 
-| Pose file | Used for |
-|---|---|
-| `idle` | Resting pose |
-| `wave` | Wave, small win, end of the bow |
-| `look` (3/4 view from the turnaround sheet) | Look around |
-| `twirl` | Twirl the staff |
-| `flake` | Catch a snowflake |
-| `blow` | Blow frost toward the board |
-| `hum` | Hum and sway |
-| `tap` | Tap the staff into the snow |
-| `swirl` | Icicle Orb cast, wind-up for Blizzard, bonus and Epic |
-| `point` | Frost Touch |
-| `raise` | Blizzard, free spins triggered or bought |
-| `cheer` | Retrigger, Big / Mega win, end of bonus and Epic |
-| `epic` | Epic win |
-| `bow` | Bonus ends |
+| Bone | Part image | What it does |
+|---|---|---|
+| `root` | | Hops (translate y) and side steps (translate x) |
+| `body` | `body` | Leans from the feet, breathes, squashes and stretches; a quick flip of scale y reads as a twirl |
+| `head` | `head` | Tilts, nods and dips for the bow |
+| `arm_r` | `hand_r` | The arm that holds the staff |
+| `staff` | `staff` | Turns in her hand; spins for the twirl |
+| `arm_l`, `forearm_l` | `arm_l`, `forearm_l` | The free arm: waves, catches the snowflake, hand to heart |
 
-- **Always:** breathing, a slow body sway, a soft floor shadow, a pulsing glow on the staff crystal that follows
-  the crystal in every pose, and sparkles drifting off it.
-- **On each pose change:** a short squash-and-settle so the swap reads as movement.
+`queen-rig/parts.py` cuts the parts from the painting and fills the areas they covered (texture mirrored from the other
+side of the gown, blended in), so a moving limb never leaves a hole. `queen-rig/rig.py` places the bones, writes the
+region attachments and all 17 animations, and writes `queen-rig/frostfall-queen.json`: the same rig with the part
+images embedded, for the Spine animator.
+
+Animations blend into each other over 0.2 s, and each one starts and ends on the setup pose. Snow effects fire from the
+bones on cue (the staff crystal, the free hand, her mouth, the staff tip), so they follow her wherever the pose puts them.
+
+- **Always:** a 4 s idle loop (breathing, a slow sway, a hand drift), a soft floor shadow that shrinks as she hops,
+  a pulsing glow that follows the staff crystal, and sparkles drifting off it.
 - **Random idle actions** every 3–7 s, never the same twice in a row: wave, look around, twirl the staff,
   catch a falling snowflake, blow frost toward the board, hum (music notes float up), tap the staff into the snow.
 - **Reactions** interrupt whatever she's doing:
@@ -92,10 +90,15 @@ Every pose shares one canvas with the feet on the same baseline, so a swap never
 | Epic win (100x+) | In front of the overlay: swirl, big jump with repeated bursts, aura, then a cheer |
 | Bonus ends | Curtsy, then wave (or full celebration if the bonus paid 20x+) |
 
-With reduced motion turned on, the idle actions and looping motion stop and particle counts drop; reactions still change pose.
+With reduced motion turned on, the random idle actions stop and particle counts drop; reactions still play.
 `queen.perform(name)` plays any action by name.
-The expression sheet and the other turnaround views are not used: the expressions are a different crop from the poses,
-so a face swap would not line up.
+
+### Editing her animations
+
+1. Open the Spine animator artifact, choose **Import**, then **Load Snow Queen rig** (or import `queen-rig/frostfall-queen.json`).
+2. Pick an animation, pose and retime it, or describe a change and press **Generate** with **Edit current**.
+3. **Export**, and save the file as `queen-rig/animations.json`.
+4. Run `python3 queen-rig/rig.py` and rebuild the game. Animations in that file replace the ones written in `rig.py`.
 
 ## HyperFrames effect clips
 
@@ -117,9 +120,9 @@ Safari (no VP9 transparency) and reduced-motion players skip the clips; the game
 
 To change a clip, edit its scene in `motion/compositions/`, preview with `npx hyperframes preview` in `motion/`, then run `motion/render.sh` and rebuild the game.
 
-### Reel effects and Snow Queen clips (HyperFrames)
+### Reel effects (HyperFrames)
 
-Two more HyperFrames projects feed the game:
+One more HyperFrames project feeds the game:
 
 - `motion-reels/` renders four cell-sized effects as PNG frames and packs each into a WebP sprite strip
   (`game/assets/reel-fx/`, `motion-reels/render.sh`). The board steps through them with CSS:
@@ -127,12 +130,8 @@ Two more HyperFrames projects feed the game:
   - **sparkle** (1 s, seamless loop): twinkling stars on every winning cell while the win is shown, tinted to the symbol.
   - **shatter** (0.6 s): flash, shockwave ring and flying ice shards as a winning cluster clears.
   - **orb** (0.7 s): rings, light rays and flakes for Wild, Snowglobe and Icicle Orb landings, orb hits and symbols turning Wild.
-- `motion-queen/` renders every Snow Queen action as a transparent WebM (`game/assets/queen-fx/`, `motion-queen/render.sh`):
-  one timeline with an `action` variable, built from the painted poses with squash-and-stretch pose changes,
-  anticipation before hops, a floor shadow, the crystal glow and seeded particles (snow, sparkles, music notes, frost streaks, ice shards).
-  Its 640×600 canvas holds her box at the bottom right, so frost and sparks can fly out toward the board.
-  A seamless 4 s idle loop plays between actions; every action clip ends on the idle pose, so the loop restarts cleanly after it.
-  If a clip can't play, the image-based animation above takes over.
+- `motion-queen/` is the earlier HyperFrames version of her actions (painted poses cross-faded in rendered clips).
+  The game no longer ships those clips; the rig above replaced them.
 
 ## How it differs from Hand of Anubis-style games
 
@@ -178,9 +177,11 @@ violet → orchid → rose). Every symbol uses its own gradient.
 
 - `game/src/engine.js`: math model, the same code for the browser and the simulator; each round is a replayable event list.
 - `game/src/symbols.js`: symbol art (painted images from `game/assets/symbols/`; orbs are still SVG).
-- `game/src/character.js`: the Snow Queen and her action system.
+- `game/src/character.js`: the Snow Queen: plays her rig's animations and fires effects on cue.
+- `game/src/spine-lite.js`: a small Spine 4.1 JSON player (bones, region attachments, rotate/translate/scale timelines).
+- `queen-rig/`: builds her rig from the painting (`parts.py`, `rig.py`); `frostfall-queen.json` opens in the Spine animator.
 - `game/src/fx.js`: plays the HyperFrames clips (intro, frost wipe, blizzard, win burst and loop).
-- `motion/`, `motion-reels/`, `motion-queen/`: the HyperFrames projects the full-screen clips, reel sprites and queen clips are rendered from (each has a `render.sh`).
+- `motion/`, `motion-reels/`: the HyperFrames projects the full-screen clips and reel sprites are rendered from (each has a `render.sh`). `motion-queen/` holds the retired queen clips.
 - `game/src/main.js`, `game/src/styles.css`, `game/index.html`: front end.
 - `game/sim.mjs`: RTP simulation. `game/build.mjs`: builds `dist/frostfall.html` with the clips beside it in `dist/fx/`.
 - `docs/mechanics_spec.json`: state graph, validated with the slot-mechanics-designer skill.
