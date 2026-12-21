@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Spine animator</title>
+<meta name="claude:search" content="A professional browser-based 2D skeletal animation editor that reads and writes the Spine JSON format. Type a prompt or pick an idea and Claude generates keyframed bone animation, then refine it with a bone hierarchy, pose tools, a properties panel with key buttons and a dopesheet timeline with draggable keys. Dark editor layout similar to Spine, DragonBones or an After Effects rig, with Spine skeleton import and export.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111317;--p1:#181b20;--p2:#20242b;--p3:#2a2f38;--line:#2c313b;--ink:#e9ecf2;--mute:#9aa2b2;--dim:#6c7485;--acc:#5b9dff;--accD:#2f6fd6;--rot:#5fd68f;--tr:#5b9dff;--sc:#d681f2;--bad:#ff6b6b;--lab:150px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) 250px;height:100vh;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--p2);border:1px solid var(--line);border-radius:7px;min-height:32px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover:not(:disabled){background:var(--p3)}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button.pri:hover:not(:disabled){background:var(--accD)}
+button.ib{width:32px;padding:0}
+button[aria-pressed=true]{background:#24385a;border-color:var(--acc);color:#cfe1ff}
+svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.f{fill:currentColor;stroke:none}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:14px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.mute{color:var(--mute)}
+@media(max-width:1000px){body{height:auto;overflow:auto;grid-template-rows:auto auto auto}}
+@media(max-width:600px){input,select,textarea{font-size:16px}button{min-height:40px}button.ib{width:40px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px;background:var(--p1);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.brand svg{width:22px;height:22px}
+.pill{font-size:11px;font-weight:600;color:#cfe1ff;background:#24385a;border:1px solid #2f4b78;border-radius:99px;padding:2px 8px}
+.anim{display:flex;gap:4px;position:relative}
+.anim select{min-height:32px;min-width:120px;max-width:180px}
+.menu{position:absolute;top:38px;left:0;z-index:20;background:var(--p2);border:1px solid var(--line);border-radius:9px;padding:4px;display:none;min-width:190px;box-shadow:0 12px 30px #0008}
+.menu.open{display:block}
+.menu button{width:100%;justify-content:flex-start;border:0;background:none}
+.menu button:hover{background:var(--p3)}
+.ask{flex:1 1 420px;display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px}
+.ask:focus-within{border-color:var(--acc)}
+.ask>svg{color:var(--acc)}
+.ask textarea{flex:1;border:0;background:none;resize:none;padding:6px 2px;max-height:72px;line-height:1.4;outline:none}
+.seg{display:flex;background:var(--p2);border:1px solid var(--line);border-radius:7px;padding:2px}
+.seg button{border:0;background:none;min-height:26px;padding:0 9px;font-size:13px;color:var(--mute)}
+.seg button.on{background:var(--p3);color:var(--ink)}
+.acts{display:flex;gap:6px}
+.ideas{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.ideas button{min-height:28px;border-radius:99px;font-size:13px;padding:0 11px;background:var(--p1)}
+@media(max-width:600px){.top .seg{display:none}.brand span{display:none}}
+</style>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="#5b9dff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2.6"/><path d="M12 8v7M12 10l-5 4M12 10l5-3M12 15l-4 6M12 15l4 6"/></svg><span>Spine Animator</span><span id="srcPill" class="pill" hidden></span></div>
+  <div class="anim">
+    <select id="animSel" aria-label="Current animation"></select>
+    <button class="ib" id="animMenuBtn" aria-label="Animation actions" data-ic="more"></button>
+    <div class="menu" id="animMenu" role="menu">
+      <button data-a="new"><svg class="i"><use href="#i-plus"/></svg>New blank animation</button>
+      <button data-a="dup"><svg class="i"><use href="#i-copy"/></svg>Duplicate</button>
+      <button data-a="ren"><svg class="i"><use href="#i-edit"/></svg>Rename…</button>
+      <button data-a="loop"><svg class="i"><use href="#i-loop"/></svg>Make seamless loop</button>
+      <button data-a="del" style="color:var(--bad)"><svg class="i"><use href="#i-trash"/></svg>Delete…</button>
+    </div>
+  </div>
+  <form class="ask" id="ask">
+    <svg class="i"><use href="#i-spark"/></svg>
+    <textarea id="prompt" rows="1" aria-label="Describe a motion" placeholder="Describe a motion, e.g. a tired zombie shuffle dragging one foot"></textarea>
+    <div class="seg" role="group" aria-label="Generate mode"><button type="button" data-m="new" class="on">New</button><button type="button" data-m="edit">Edit current</button></div>
+    <button class="pri" id="bGen" type="submit" disabled>Connecting…</button>
+  </form>
+  <div class="acts">
+    <button class="ib" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" data-ic="undo"></button>
+    <button class="ib" id="bRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" data-ic="redo"></button>
+    <button id="bImport"><svg class="i"><use href="#i-up"/></svg>Import</button>
+    <button class="pri" id="bExport"><svg class="i"><use href="#i-down"/></svg>Export</button>
+    <button class="ib" id="bHelp" title="Shortcuts (?)" aria-label="Keyboard shortcuts" data-ic="help"></button>
+  </div>
+  <div class="ideas" id="ideas"><span class="mute">Try:</span></div>
+</header>
+
+<style>
+.work{display:grid;grid-template-columns:200px minmax(0,1fr) 290px;min-height:0}
+.panel{background:var(--p1);overflow:auto;padding:10px}
+.hier{border-right:1px solid var(--line)}
+.props{border-left:1px solid var(--line)}
+.panel h3{font-size:12px;font-weight:600;color:var(--mute);margin:4px 2px 8px}
+.panel h3+*{margin-bottom:14px}
+.tree button{width:100%;justify-content:flex-start;border:0;background:none;min-height:28px;padding:0 6px;font-size:13px;border-radius:6px;color:var(--mute)}
+.tree button:hover{background:var(--p2);color:var(--ink)}
+.tree button.on{background:#24385a;color:#fff}
+.tree .bn{width:12px;height:12px;flex:none;color:var(--dim)}
+.tree .kd{margin-left:auto;width:7px;height:7px;transform:rotate(45deg);background:var(--rot);border-radius:1px}
+.vrow{display:flex;flex-direction:column;gap:6px}
+.vrow label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);cursor:pointer}
+@media(max-width:1000px){.work{grid-template-columns:minmax(0,1fr)}.hier{display:none}.props{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<div class="work">
+  <nav class="panel hier" aria-label="Bone hierarchy">
+    <h3>Hierarchy</h3>
+    <div class="tree" id="tree"></div>
+    <h3>View</h3>
+    <div class="vrow">
+      <label><input type="checkbox" id="vBones" checked> Show bones</label>
+      <label><input type="checkbox" id="vOnion"> Onion skin</label>
+      <label><input type="checkbox" id="vGrid" checked> Grid</label>
+    </div>
+  </nav>
+
+<style>
+.stagewrap{position:relative;background:#0d0f12;min-height:0;overflow:hidden}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.toolbar{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:4px;background:#181b20e6;border:1px solid var(--line);border-radius:10px;padding:4px}
+.toolbar button{border:0;background:none;width:34px;min-height:34px;padding:0}
+.toolbar button[aria-pressed=true]{background:#24385a;color:#cfe1ff}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:4px;background:#181b20e6;border:1px solid var(--line);border-radius:9px;padding:3px 3px 3px 10px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.zoom button{border:0;background:none;width:30px;min-height:28px;padding:0}
+.badge{position:absolute;left:58px;top:12px;font-size:12px;color:var(--mute);background:#181b20e6;border:1px solid var(--line);border-radius:7px;padding:4px 9px;pointer-events:none}
+.badge b{color:var(--ink);font-weight:600}
+.hint{position:absolute;left:58px;bottom:10px;right:150px;max-width:420px;display:flex;gap:10px;align-items:flex-start;background:#1b2a44f0;border:1px solid #2f4b78;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45}
+.hint button{border:0;background:none;min-height:22px;padding:0 4px;color:var(--mute)}
+.over{position:absolute;inset:0;display:none;place-items:center;background:#0d0f12b8;backdrop-filter:blur(2px)}
+.over.on{display:grid}
+.ocard{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:20px 22px;width:min(360px,90%);text-align:center;box-shadow:0 20px 50px #000a}
+.ocard p{margin:6px 0 14px;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.bar{height:4px;background:var(--p3);border-radius:4px;overflow:hidden;margin:12px 0 16px}
+.bar i{display:block;height:100%;width:35%;background:var(--acc);border-radius:4px;animation:sl 1.3s ease-in-out infinite}
+@keyframes sl{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+.empty{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:var(--mute);pointer-events:none}
+.empty.on{display:grid}
+@media(max-width:1000px){.stagewrap{height:min(62vh,560px)}}
+@media(max-width:600px){.hint{right:10px;left:10px;bottom:52px}.badge{display:none}}
+</style>
+  <section class="stagewrap" id="stagewrap">
+    <canvas id="stage" tabindex="0" aria-label="Animation stage. Click a body part to select it and drag to pose it."></canvas>
+    <div class="toolbar" role="toolbar" aria-label="Tools">
+      <button data-tool="pose" title="Pose (V): drag limbs, short bones move" aria-label="Pose tool" data-ic="pose" aria-pressed="true"></button>
+      <button data-tool="rotate" title="Rotate (R)" aria-label="Rotate tool" data-ic="rot"></button>
+      <button data-tool="translate" title="Translate (T)" aria-label="Translate tool" data-ic="move"></button>
+      <button data-tool="scale" title="Scale (S)" aria-label="Scale tool" data-ic="scale"></button>
+    </div>
+    <div class="badge" id="badge"><b id="bdAnim">–</b> · <span id="bdBone">no bone selected</span></div>
+    <div class="empty" id="empty"><div><b style="color:var(--ink);font-size:16px">No animation yet</b><br>Type a prompt above, pick an idea, or press <b>+</b> for a blank one.</div></div>
+    <div class="hint" id="hint" hidden><svg class="i" style="color:var(--acc);margin-top:1px"><use href="#i-help"/></svg><div><b>Getting started.</b> Click a body part to select it and drag to pose it; a key is set at the playhead automatically. Scrub the timeline, then pose again. Press <b>?</b> for shortcuts.</div><button id="hintX" aria-label="Dismiss tip">✕</button></div>
+    <div class="zoom"><span id="zoomPct">100%</span><button id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button id="bFit" aria-label="Fit to view" title="Fit (F)" data-ic="fit"></button></div>
+    <div class="over" id="over"><div class="ocard"><svg class="i" style="width:26px;height:26px;color:var(--acc)"><use href="#i-spark"/></svg><div style="font-weight:600;margin-top:6px">Claude is animating</div><p id="overTxt"></p><div id="overSec" class="mute" style="font-size:12px;margin-top:-6px"></div><div class="bar"><i></i></div><button id="bStop">Stop</button></div></div>
+  </section>
+
+<style>
+.prow{display:grid;grid-template-columns:74px minmax(0,1fr) minmax(0,1fr) 30px;gap:6px;align-items:center;margin-bottom:6px}
+.prow .pl{font-size:13px;color:var(--mute);cursor:ew-resize;user-select:none;touch-action:none}
+.prow .pl:hover{color:var(--ink)}
+.prow input{width:100%;font-variant-numeric:tabular-nums;padding:5px 6px}
+.prow input[data-span]{grid-column:span 2}
+.kb{width:30px;min-height:30px;padding:0;border:0;background:none;color:var(--dim)}
+.kb svg{width:15px;height:15px}
+.kb.anim{color:var(--mute)}
+.kb.on{color:var(--rot)}.kb.on svg{fill:currentColor}
+.kb[data-t=translate].on{color:var(--tr)}.kb[data-t=scale].on{color:var(--sc)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns button{flex:1 1 auto;font-size:13px}
+.meta{font-size:12px;color:var(--dim);margin:-2px 2px 12px}
+.field{display:grid;grid-template-columns:74px minmax(0,1fr);gap:6px;align-items:center;margin-bottom:6px;font-size:13px;color:var(--mute)}
+.field input,.field select{width:100%}
+.ph3{display:flex;align-items:center;justify-content:space-between}
+#boneSel{max-width:150px;min-height:28px;padding:2px 6px;font-size:13px}
+</style>
+  <aside class="panel props" aria-label="Properties">
+    <div class="ph3"><h3 id="pTitle">Bone</h3><select id="boneSel" aria-label="Select bone"></select></div>
+    <div id="pBone"></div>
+    <h3>Keys</h3>
+    <div>
+      <div class="field"><span>Ease</span><div class="seg" id="easeSeg" role="group" aria-label="Interpolation"><button type="button" data-c="smooth">Smooth</button><button type="button" data-c="linear">Linear</button><button type="button" data-c="stepped">Stepped</button></div></div>
+      <div class="meta" id="keyInfo">Applies to selected keys.</div>
+      <div class="btns">
+        <button id="bKeyAll" title="Key all properties of the selected bone (K)"><svg class="i"><use href="#i-key"/></svg>Key bone</button>
+        <button id="bDelKeys" title="Delete selected keys (Del)"><svg class="i"><use href="#i-trash"/></svg>Delete keys</button>
+      </div>
+    </div>
+    <h3>Pose</h3>
+    <div class="btns">
+      <button id="bCopyPose" title="Ctrl+C on stage">Copy pose</button>
+      <button id="bPastePose" title="Ctrl+V on stage">Paste pose</button>
+      <button id="bMirror" title="Swap front and back limbs at the playhead">Mirror</button>
+      <button id="bResetBone" title="Remove all keys from the selected bone">Reset bone</button>
+    </div>
+    <h3>Animation</h3>
+    <div>
+      <div class="field"><span>Name</span><input id="aName" spellcheck="false"></div>
+      <div class="field"><span>Length</span><div style="display:flex;gap:6px;align-items:center"><input id="aDur" type="number" min="0.1" step="0.1" style="width:80px"> <span>s</span><span id="aFrames" class="mute" style="font-size:12px"></span></div></div>
+      <div class="field"><span>Speed</span><select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div>
+      <div class="meta" id="aStats"></div>
+    </div>
+  </aside>
+</div>
+
+<style>
+.dock{display:grid;grid-template-rows:auto minmax(0,1fr);border-top:1px solid var(--line);background:var(--p1);min-height:0}
+.trans{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line)}
+.trans .ib{border:0;background:none}
+#bPlay{width:40px;min-height:34px;border-radius:9px}
+.tc{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute);margin:0 8px;white-space:nowrap}
+.tc b{color:var(--ink);font-weight:600}
+.legend{margin-left:auto;display:flex;gap:12px;font-size:12px;color:var(--dim)}
+.legend i{display:inline-block;width:8px;height:8px;transform:rotate(45deg);margin-right:5px;border-radius:1px}
+.ds{overflow:auto;position:relative}
+.dsin{position:relative;min-width:520px}
+.dr{display:grid;grid-template-columns:var(--lab) minmax(0,1fr);height:26px;align-items:stretch}
+.dr .lb{display:flex;align-items:center;padding:0 10px;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-right:1px solid var(--line);position:sticky;left:0;background:var(--p1);z-index:2}
+.dr.sel .lb{color:#fff;background:#1f2d47}
+.dr.sub .lb{padding-left:24px;color:var(--dim);font-size:11px}
+.dr.sum .lb{color:var(--ink);font-weight:600}
+.dr .tk{position:relative;border-bottom:1px solid #20242b;margin:0 16px 0 10px;cursor:text}
+.dr.sel .tk{background:#5b9dff0d}
+.rul{position:sticky;top:0;z-index:4;background:var(--p1);height:24px}
+.rul .tk{border-bottom:1px solid var(--line);cursor:col-resize}
+.tick{position:absolute;bottom:0;height:5px;border-left:1px solid #39404c}
+.tick.mj{height:24px;border-color:#3f4755;font-size:10px;color:var(--dim);padding-left:3px;line-height:14px}
+.dk{position:absolute;top:7px;width:11px;height:11px;margin-left:-5.5px;transform:rotate(45deg);border-radius:2px;background:var(--rot);cursor:grab;z-index:1;border:1px solid #0005}
+.dk.translate{background:var(--tr)}.dk.scale{background:var(--sc)}.dk.mix{background:#cfd5e0}
+.dk.on{outline:2px solid #fff;outline-offset:1px;z-index:2}
+.dk.stepped{border-radius:0}
+.phl{position:absolute;top:0;bottom:0;left:calc(var(--lab) + 10px);right:16px;pointer-events:none;z-index:3}
+.ph{position:absolute;top:0;bottom:0;width:0;border-left:2px solid #ff5f6d}
+.ph::before{content:"";position:absolute;top:0;left:-7px;width:12px;height:10px;background:#ff5f6d;clip-path:polygon(0 0,100% 0,50% 100%)}
+.dsempty{padding:16px;color:var(--mute);font-size:13px}
+@media(max-width:1000px){.dock{height:300px;order:2}body{display:flex;flex-direction:column}.work{display:contents}.stagewrap{order:1}.props{order:3}}
+@media(max-width:600px){:root{--lab:110px}.legend{display:none}}
+</style>
+<section class="dock" aria-label="Timeline">
+  <div class="trans">
+    <button class="ib" id="bFirst" title="Start (Home)" aria-label="Go to start" data-ic="first"></button>
+    <button class="ib" id="bPrevK" title="Previous key (Shift+←)" aria-label="Previous key" data-ic="pk"></button>
+    <button class="ib" id="bPrevF" title="Previous frame (←)" aria-label="Previous frame" data-ic="pf"></button>
+    <button class="pri" id="bPlay" title="Play / pause (Space)" aria-label="Play"></button>
+    <button class="ib" id="bNextF" title="Next frame (→)" aria-label="Next frame" data-ic="nf"></button>
+    <button class="ib" id="bNextK" title="Next key (Shift+→)" aria-label="Next key" data-ic="nk"></button>
+    <button class="ib" id="bLast" title="End (End)" aria-label="Go to end" data-ic="last"></button>
+    <button class="ib" id="bLoop" title="Loop playback (L)" aria-label="Loop playback" aria-pressed="true" data-ic="loop"></button>
+    <span class="tc">Frame <b id="tcF">0</b> / <span id="tcN">0</span> · <span id="tcS">0.00</span> s · 30 fps</span>
+    <div class="legend"><span><i style="background:var(--rot)"></i>Rotate</span><span><i style="background:var(--tr)"></i>Translate</span><span><i style="background:var(--sc)"></i>Scale</span><span><i style="background:#cfd5e0"></i>Several</span></div>
+  </div>
+  <div class="ds" id="ds"><div class="dsin" id="dsin"></div></div>
+</section>
+
+<style>
+dialog{background:var(--p1);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:0;width:min(520px,94vw);box-shadow:0 30px 80px #000c}
+dialog::backdrop{background:#000a}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:16px;margin:0}
+.db{padding:16px 18px;font-size:14px;color:var(--mute)}
+.db ol{padding-left:20px;margin:8px 0}
+.db b{color:var(--ink)}
+.df{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.stats{display:flex;gap:10px;margin-bottom:12px}
+.stats div{flex:1;background:var(--p2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.stats b{display:block;font-size:22px;color:var(--ink);font-weight:600}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;cursor:pointer}
+.drop.over{border-color:var(--acc);background:#5b9dff12}
+.db textarea{width:100%;min-height:110px;margin-top:8px;font-family:ui-monospace,monospace;font-size:12px}
+.kbd{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px}
+kbd{background:var(--p3);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12px ui-monospace,monospace;color:var(--ink);white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--p2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;box-shadow:0 12px 30px #0009;transition:.2s;pointer-events:none;z-index:50;max-width:min(560px,92vw)}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast.err{border-color:var(--bad);color:#ffd3d3}
+</style>
+<dialog id="dlgExport">
+  <div class="dh"><h2>Export to Spine</h2><button class="ib" data-close aria-label="Close">✕</button></div>
+  <div class="db">
+    <div class="stats"><div><b id="exB">0</b>bones</div><div><b id="exA">0</b>animations</div><div><b id="exK">0</b>keys</div></div>
+    Spine 4.1 JSON with bones, slots, a default skin and rotate / translate / scale timelines (smooth keys become bezier curves).
+    <ol><li id="exStep">Download <b>skeleton.json</b>.</li><li>In Spine choose <b>File → Import Data</b> and pick the file.</li><li>Optional: put PNGs named after each slot (e.g. <b>head.png</b>) in an <b>images</b> folder next to it to replace the placeholder shapes.</li></ol>
+  </div>
+  <div class="df"><button id="bCopyJson"><svg class="i"><use href="#i-copy"/></svg>Copy JSON</button><button class="pri" id="bDownload"><svg class="i"><use href="#i-down"/></svg>Download .json</button></div>
+</dialog>
+<dialog id="dlgImport">
+  <div class="dh"><h2>Import a Spine skeleton</h2><button class="ib" data-close aria-label="Close">✕</button></div>
+  <div class="db">
+    <label class="drop" id="drop"><input type="file" id="file" accept=".json,application/json" hidden><b>Drop a Spine .json export here</b><br>or click to choose a file. Spine 3.8 and 4.x bone timelines are supported.</label>
+    <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--acc)">Paste JSON instead</summary><textarea id="paste" spellcheck="false" placeholder='{"skeleton":{…},"bones":[…],"animations":{…}}'></textarea></details>
+    <p style="margin:12px 0 0;font-size:13px">Importing replaces the current rig and animations (you can undo). Claude will animate the imported rig.</p>
+  </div>
+  <div class="df"><button id="bResetRig">Restore default character</button><button class="pri" id="bPaste">Load pasted JSON</button></div>
+</dialog>
+<dialog id="dlgName">
+  <form method="dialog" id="nameForm">
+  <div class="dh"><h2 id="nameTitle">Rename</h2><button class="ib" type="button" data-close aria-label="Close">✕</button></div>
+  <div class="db"><input id="nameIn" style="width:100%" spellcheck="false" aria-label="Animation name"></div>
+  <div class="df"><button type="button" data-close>Cancel</button><button class="pri" value="ok">Save</button></div>
+  </form>
+</dialog>
+<dialog id="dlgConfirm">
+  <div class="dh"><h2 id="cfTitle">Delete animation?</h2></div>
+  <div class="db" id="cfBody"></div>
+  <div class="df"><button data-close>Cancel</button><button class="pri" id="cfOk" style="background:var(--bad);border-color:var(--bad)">Delete</button></div>
+</dialog>
+<dialog id="dlgHelp">
+  <div class="dh"><h2>Keyboard shortcuts</h2><button class="ib" data-close aria-label="Close">✕</button></div>
+  <div class="db"><div class="kbd">
+    <kbd>Space</kbd><span>Play / pause</span>
+    <kbd>← →</kbd><span>Previous / next frame</span>
+    <kbd>Shift ← →</kbd><span>Previous / next key</span>
+    <kbd>Home End</kbd><span>Start / end</span>
+    <kbd>V R T S</kbd><span>Pose, rotate, translate, scale tools</span>
+    <kbd>K</kbd><span>Key the selected bone at the playhead</span>
+    <kbd>Del</kbd><span>Delete selected keys</span>
+    <kbd>Ctrl Z / Ctrl Shift Z</kbd><span>Undo / redo</span>
+    <kbd>Ctrl C / Ctrl V</kbd><span>Copy / paste pose</span>
+    <kbd>F</kbd><span>Fit view</span>
+    <kbd>O</kbd><span>Onion skin</span>
+    <kbd>L</kbd><span>Loop playback</span>
+    <kbd>Esc</kbd><span>Deselect</span>
+    <kbd>Wheel / drag empty</kbd><span>Zoom / pan the stage</span>
+    <kbd>Drag a key</kbd><span>Retime it (Shift-click to select several)</span>
+    <kbd>Drag a label</kbd><span>Scrub a property value</span>
+  </div></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-first" viewBox="0 0 24 24"><path d="M6 5v14M18 6l-8 6 8 6"/></symbol>
+ <symbol id="i-last" viewBox="0 0 24 24"><path d="M18 5v14M6 6l8 6-8 6"/></symbol>
+ <symbol id="i-pf" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+ <symbol id="i-nf" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+ <symbol id="i-pk" viewBox="0 0 24 24"><path d="M13 6l-6 6 6 6M19 6l-6 6 6 6"/></symbol>
+ <symbol id="i-nk" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M11 6l6 6-6 6"/></symbol>
+ <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
+ <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+ <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"/></symbol>
+ <symbol id="i-pose" viewBox="0 0 24 24"><path d="M5 3l13 7-6 1.5L9 18z"/></symbol>
+ <symbol id="i-rot" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></symbol>
+ <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
+ <symbol id="i-scale" viewBox="0 0 24 24"><path d="M4 13v7h7M20 11V4h-7M4 20L20 4"/></symbol>
+ <symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5V14M12 17.5h.01"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+ <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></symbol>
+ <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+ <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+ <symbol id="i-key" viewBox="0 0 24 24"><path d="M12 3.5l8.5 8.5-8.5 8.5L3.5 12z"/></symbol>
+ <symbol id="i-bone" viewBox="0 0 24 24"><path d="M12 3l4 9-4 9-4-9z"/></symbol>
+</svg>
+
+<script>
+{
+// ===================== rig & presets =====================
+const DEFAULT_BONES=[
+ {name:"root"},{name:"hip",parent:"root",y:100},
+ {name:"torso",parent:"hip",length:60,rotation:90},{name:"neck",parent:"torso",x:60,length:12},{name:"head",parent:"neck",x:12,length:36},
+ {name:"upper_arm_back",parent:"torso",x:54,length:32,rotation:172},{name:"lower_arm_back",parent:"upper_arm_back",x:32,length:30,rotation:12},
+ {name:"upper_arm_front",parent:"torso",x:54,length:32,rotation:-172},{name:"lower_arm_front",parent:"upper_arm_front",x:32,length:30,rotation:12},
+ {name:"thigh_back",parent:"hip",length:46,rotation:-84},{name:"shin_back",parent:"thigh_back",x:46,length:46,rotation:-4},{name:"foot_back",parent:"shin_back",x:46,length:16,rotation:88},
+ {name:"thigh_front",parent:"hip",length:46,rotation:-96},{name:"shin_front",parent:"thigh_front",x:46,length:46,rotation:-4},{name:"foot_front",parent:"shin_front",x:46,length:16,rotation:100}
+];
+const BACK="#6f7b93",FRONT="#e4e9f2",BODY="#c3ccdb";
+const STYLE={torso:[26,BODY],neck:[10,BODY],head:[0,"#eef1f6"],upper_arm_back:[11,BACK],lower_arm_back:[10,BACK],upper_arm_front:[12,FRONT],lower_arm_front:[11,FRONT],
+ thigh_back:[14,BACK],shin_back:[12,BACK],foot_back:[9,BACK],thigh_front:[15,FRONT],shin_front:[13,FRONT],foot_front:[10,FRONT]};
+const DRAW_ORDER=["upper_arm_back","lower_arm_back","thigh_back","shin_back","foot_back","torso","neck","head","thigh_front","shin_front","foot_front","upper_arm_front","lower_arm_front"];
+const HINTS=`Direction guide for this rig (character faces +x / right):
+- thigh_*: positive rotate swings the leg forward, negative swings it back.
+- shin_*: NEGATIVE rotate bends the knee (knees only bend negative, 0 to -110).
+- foot_*: positive points toes up, negative points toes down.
+- upper_arm_*: positive raises the arm forward and up (about +170 is straight overhead), negative swings it back.
+- lower_arm_*: positive bends the elbow (0 to 140).
+- torso: negative leans forward, positive leans back. head: negative nods down, positive looks up.
+- hip translate y moves the whole body up/down (crouch about -20, jump up to +80); legs do not follow automatically, so bend knees when crouching. root translate x moves the character sideways.`;
+const IDEAS=[["Run cycle","A fast run cycle, strong forward lean, high knee lift, arms pumping, both feet off the ground mid-stride. Seamless loop."],
+ ["Wave hello","A friendly wave with the front arm, slight head tilt and a small weight shift. Seamless loop."],
+ ["Victory dance","A celebratory victory dance: fist pumps overhead, hip bounce and a little side step. Seamless loop."],
+ ["Punch combo","A boxer's jab-cross combo from a guard stance with hip rotation, then back to guard."],
+ ["Sad idle","A sad, slumped idle: head down, shoulders dropped, slow heavy breathing, occasional sigh. Seamless loop."],
+ ["Sneak walk","A cartoon tiptoe sneak walk, crouched low, arms raised and bent, exaggerated careful steps. Seamless loop."],
+ ["Jump","A big jump: anticipation crouch, explosive takeoff with arms thrown up, airtime tuck, soft landing and settle."],
+ ["Kick","A front kick: chamber the knee, snap the front leg forward, recoil and return to stance."]];
+const K=(time,value,curve="smooth")=>({time,value,curve}),T=(time,x,y,curve="smooth")=>({time,x,y,curve});
+function presets(){return[
+ {name:"idle",duration:2,bones:{torso:{rotate:[K(0,0),K(1,-2),K(2,0)]},hip:{translate:[T(0,0,0),T(1,0,-2),T(2,0,0)]},head:{rotate:[K(0,0),K(1,3),K(2,0)]},
+  upper_arm_front:{rotate:[K(0,0),K(1,3),K(2,0)]},upper_arm_back:{rotate:[K(0,0),K(1,-3),K(2,0)]},shin_front:{rotate:[K(0,0),K(1,-3),K(2,0)]},shin_back:{rotate:[K(0,0),K(1,-3),K(2,0)]},thigh_front:{rotate:[K(0,0),K(1,2),K(2,0)]},thigh_back:{rotate:[K(0,0),K(1,2),K(2,0)]}}},
+ {name:"walk",duration:1,bones:{
+  thigh_front:{rotate:[K(0,28),K(.5,-24),K(1,28)]},thigh_back:{rotate:[K(0,-24),K(.5,28),K(1,-24)]},
+  shin_front:{rotate:[K(0,-4),K(.25,-8),K(.5,-12),K(.75,-55),K(1,-4)]},shin_back:{rotate:[K(0,-12),K(.25,-55),K(.5,-4),K(.75,-8),K(1,-12)]},
+  foot_front:{rotate:[K(0,12),K(.5,-6),K(.75,-14),K(1,12)]},foot_back:{rotate:[K(0,-6),K(.25,-14),K(.5,12),K(1,-6)]},
+  upper_arm_front:{rotate:[K(0,-22),K(.5,22),K(1,-22)]},upper_arm_back:{rotate:[K(0,22),K(.5,-22),K(1,22)]},
+  lower_arm_front:{rotate:[K(0,10),K(.5,30),K(1,10)]},lower_arm_back:{rotate:[K(0,30),K(.5,10),K(1,30)]},
+  hip:{translate:[T(0,0,-3),T(.25,0,3),T(.5,0,-3),T(.75,0,3),T(1,0,-3)]},torso:{rotate:[K(0,-5),K(.25,-3),K(.5,-5),K(.75,-3),K(1,-5)]},head:{rotate:[K(0,3),K(.5,3),K(1,3)]}}},
+ {name:"wave",duration:1.2,bones:{upper_arm_front:{rotate:[K(0,0),K(.25,140),K(1.2,140)]},lower_arm_front:{rotate:[K(0,10),K(.25,40),K(.5,80),K(.75,30),K(1,80),K(1.2,40)]},
+  head:{rotate:[K(0,0),K(.5,6),K(1.2,0)]},torso:{rotate:[K(0,0),K(.5,3),K(1.2,0)]}}},
+ {name:"jump",duration:1.1,bones:{
+  hip:{translate:[T(0,0,0),T(.22,0,-22),T(.45,0,70),T(.7,0,0),T(.8,0,-14),T(1.1,0,0)]},
+  thigh_front:{rotate:[K(0,0),K(.22,50),K(.45,-8),K(.6,30),K(.7,10),K(.8,45),K(1.1,0)]},thigh_back:{rotate:[K(0,0),K(.22,46),K(.45,-12),K(.6,24),K(.7,8),K(.8,42),K(1.1,0)]},
+  shin_front:{rotate:[K(0,0),K(.22,-90),K(.45,-6),K(.6,-60),K(.7,-20),K(.8,-80),K(1.1,0)]},shin_back:{rotate:[K(0,0),K(.22,-86),K(.45,-10),K(.6,-50),K(.7,-16),K(.8,-76),K(1.1,0)]},
+  foot_front:{rotate:[K(0,0),K(.22,40),K(.45,-30),K(.7,10),K(.8,30),K(1.1,0)]},foot_back:{rotate:[K(0,0),K(.22,40),K(.45,-30),K(.7,10),K(.8,30),K(1.1,0)]},
+  torso:{rotate:[K(0,0),K(.22,-22),K(.45,4),K(.8,-16),K(1.1,0)]},
+  upper_arm_front:{rotate:[K(0,0),K(.22,-45),K(.45,165),K(.7,60),K(.8,-20),K(1.1,0)]},upper_arm_back:{rotate:[K(0,0),K(.22,-50),K(.45,160),K(.7,55),K(.8,-25),K(1.1,0)]},
+  lower_arm_front:{rotate:[K(0,0),K(.45,10),K(.8,40),K(1.1,0)]},lower_arm_back:{rotate:[K(0,0),K(.45,10),K(.8,40),K(1.1,0)]}}}
+];}
+
+// ===================== state & helpers =====================
+let rig,anims,cur=0,selBone=null,t=0,playing=false,tool="pose",loopOn=true,showBones=true,onion=false,grid=true;
+let undoS=[],redoS=[],selKeys=new Set(),poseClip=null,mode="new";
+const FPS=30,TYPES=["rotate","translate","scale"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const r2=n=>Math.round(n*100)/100;
+const snap=x=>Math.round(x*FPS)/FPS;
+const A=()=>anims[cur];
+document.querySelectorAll("[data-ic]").forEach(b=>b.insertAdjacentHTML("afterbegin",`<svg class="i"><use href="#i-${b.dataset.ic}"/></svg>`));
+
+function normBone(b){return{name:String(b.name),parent:b.parent||null,length:+b.length||0,x:+b.x||0,y:+b.y||0,rotation:+b.rotation||0,scaleX:b.scaleX==null?1:+b.scaleX,scaleY:b.scaleY==null?1:+b.scaleY}}
+function makeRig(bones,styled){const list=bones.map(normBone);return{bones:list,map:Object.fromEntries(list.map(b=>[b.name,b])),styled:!!styled}}
+
+let toastT;function toast(m,err){const el=$("toast");el.textContent=m;el.className="toast on"+(err?" err":"");clearTimeout(toastT);toastT=setTimeout(()=>el.className="toast",err?5200:2800)}
+
+// ===================== evaluation (Spine semantics) =====================
+const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+function sample(keys,time,f){
+ if(!keys||!keys.length)return null;
+ if(time<=keys[0].time)return f.map(k=>keys[0][k]);
+ const l=keys[keys.length-1];if(time>=l.time)return f.map(k=>l[k]);
+ let i=0;while(i<keys.length-1&&keys[i+1].time<=time)i++;
+ const a=keys[i],b=keys[i+1];let u=(time-a.time)/((b.time-a.time)||1);
+ if(a.curve==="stepped")u=0;else if(a.curve==="smooth")u=ease(u);
+ return f.map(k=>a[k]+(b[k]-a[k])*u);
+}
+function pose(anim,time){const o={};for(const b of rig.bones){const tl=anim?.bones?.[b.name]||{};
+ const r=sample(tl.rotate,time,["value"]),tr=sample(tl.translate,time,["x","y"]),sc=sample(tl.scale,time,["x","y"]);
+ o[b.name]={rotation:b.rotation+(r?r[0]:0),x:b.x+(tr?tr[0]:0),y:b.y+(tr?tr[1]:0),scaleX:b.scaleX*(sc?sc[0]:1),scaleY:b.scaleY*(sc?sc[1]:1)}}return o}
+function world(p){const W={};for(const b of rig.bones){const l=p[b.name],rad=l.rotation*Math.PI/180,cs=Math.cos(rad),sn=Math.sin(rad);
+ const la=cs*l.scaleX,lb=-sn*l.scaleY,lc=sn*l.scaleX,ld=cs*l.scaleY,P=b.parent&&W[b.parent]||{a:1,b:0,c:0,d:1,x:0,y:0};
+ W[b.name]={a:P.a*la+P.b*lc,b:P.a*lb+P.b*ld,c:P.c*la+P.d*lc,d:P.c*lb+P.d*ld,x:P.a*l.x+P.b*l.y+P.x,y:P.c*l.x+P.d*l.y+P.y,len:b.length}}return W}
+
+// ===================== keys & history =====================
+function track(bone,type,create){const a=A();if(!a)return null;if(!a.bones[bone]){if(!create)return null;a.bones[bone]={}}const B=a.bones[bone];if(!B[type]){if(!create)return null;B[type]=[]}return B[type]}
+function keyAt(bone,type,time){return track(bone,type)?.find(k=>Math.abs(k.time-snap(time))<1e-4)}
+function setKey(bone,type,time,vals){const k=track(bone,type,true);time=Math.min(A().duration,Math.max(0,snap(time)));let e=k.find(q=>Math.abs(q.time-time)<1e-4);if(!e){e={time,curve:"smooth"};k.push(e);k.sort((p,q)=>p.time-q.time)}Object.assign(e,vals);return e}
+function val(bone,type,time=t){const tl=A()?.bones?.[bone]?.[type];if(type==="rotate"){const s=sample(tl,time,["value"]);return s?s[0]:0}const s=sample(tl,time,["x","y"]);return s||(type==="scale"?[1,1]:[0,0])}
+function vals(bone,type,time=t){const v=val(bone,type,time);return type==="rotate"?{value:r2(v)}:{x:r2(v[0]),y:r2(v[1])}}
+function prune(){const a=A();if(!a)return;for(const b in a.bones){for(const ty in a.bones[b])if(!a.bones[b][ty].length)delete a.bones[b][ty];if(!Object.keys(a.bones[b]).length)delete a.bones[b]}}
+const snapState=()=>JSON.stringify({bones:rig.bones,styled:rig.styled,anims,cur});
+function pushUndo(){undoS.push(snapState());if(undoS.length>80)undoS.shift();redoS=[]}
+function restore(s){const o=JSON.parse(s);rig=makeRig(o.bones,o.styled);anims=o.anims;cur=Math.min(o.cur,Math.max(0,anims.length-1));selKeys.clear();if(selBone&&!rig.map[selBone])selBone=null;t=Math.min(t,A()?.duration||0);refreshAll();save()}
+function doUndo(){if(!undoS.length){toast("Nothing to undo");return}redoS.push(snapState());restore(undoS.pop())}
+function doRedo(){if(!redoS.length){toast("Nothing to redo");return}undoS.push(snapState());restore(redoS.pop())}
+function commit(){prune();renderDS();renderTree();updateProps();renderAnimInfo();save()}
+
+// ===================== stage drawing =====================
+const cv=$("stage"),ctx=cv.getContext("2d");let view={x:0,y:0,z:1},dpr=1,lastW=null;
+function resize(){dpr=devicePixelRatio||1;const r=cv.getBoundingClientRect();cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr)}
+function fit(){resize();const W=world(pose(null,0));let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ for(const k in W){const w=W[k];for(const [px,py] of [[w.x,w.y],[w.x+w.a*w.len,w.y+w.c*w.len]]){x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}}
+ const cw=cv.width/dpr,ch=cv.height/dpr;
+ if(rig.styled){view.z=Math.max(.2,Math.min(cw/(x1-x0+160),ch*.5/((y1-y0)||1),4));view.x=cw/2-(x0+x1)/2*view.z;view.y=ch*.84}
+ else{view.z=Math.min(cw/(x1-x0+80||1),ch/(y1-y0+80||1),4);view.x=cw/2-(x0+x1)/2*view.z;view.y=ch/2+(y0+y1)/2*view.z}
+ $("zoomPct").textContent=Math.round(view.z*100)+"%"}
+const S=(x,y)=>[view.x+x*view.z,view.y-y*view.z];
+function seg(ax,ay,bx,by,w,col,sel){ctx.lineCap="round";ctx.strokeStyle="#0b0d10";ctx.lineWidth=w+3;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+ ctx.strokeStyle=sel?"#8fbcff":col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke()}
+function drawFigure(W,alpha,ghost){
+ ctx.globalAlpha=alpha;const order=rig.styled?DRAW_ORDER:rig.bones.map(b=>b.name);
+ for(const n of order){const w=W[n];if(!w)continue;const st=rig.styled?STYLE[n]:[8,"#8fb2d9"];if(!w.len)continue;
+  const [ax,ay]=S(w.x,w.y),[bx,by]=S(w.x+w.a*w.len,w.y+w.c*w.len),sel=!ghost&&n===selBone,col=ghost?"#5b9dff":st[1];
+  if(rig.styled&&n==="head"){const r=w.len/2*view.z,cx=(ax+bx)/2,cy=(ay+by)/2;ctx.fillStyle="#0b0d10";ctx.beginPath();ctx.arc(cx,cy,r+1.5,0,7);ctx.fill();ctx.fillStyle=sel?"#8fbcff":col;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+   if(!ghost){const L=Math.hypot(bx-ax,by-ay)||1,px=-(by-ay)/L,py=(bx-ax)/L;ctx.fillStyle="#2a2f38";ctx.beginPath();ctx.arc(cx+px*r*.5+(bx-ax)*.08,cy+py*r*.5+(by-ay)*.08,r*.12,0,7);ctx.fill()}continue}
+  seg(ax,ay,bx,by,Math.max(st[0]*view.z,2),col,sel)}
+ ctx.globalAlpha=1}
+function drawBones(W){for(const b of rig.bones){const w=W[b.name],[ax,ay]=S(w.x,w.y),on=b.name===selBone;ctx.fillStyle=ctx.strokeStyle=on?"#5b9dff":"#ffffffb0";
+ if(!w.len){ctx.lineWidth=on?2.5:1.5;ctx.beginPath();ctx.arc(ax,ay,on?8:6,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(ax-10,ay);ctx.lineTo(ax+10,ay);ctx.moveTo(ax,ay-10);ctx.lineTo(ax,ay+10);ctx.lineWidth=1;ctx.stroke();continue}
+ const [bx,by]=S(w.x+w.a*w.len,w.y+w.c*w.len),dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,wd=Math.min(L*.13,6.5);
+ ctx.globalAlpha=on?.95:.5;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+dx*.18+nx*wd,ay+dy*.18+ny*wd);ctx.lineTo(bx,by);ctx.lineTo(ax+dx*.18-nx*wd,ay+dy*.18-ny*wd);ctx.closePath();ctx.fill();
+ ctx.globalAlpha=1;ctx.beginPath();ctx.arc(ax,ay,2.5,0,7);ctx.fill()}}
+function drawGizmo(W){if(!selBone)return;const w=W[selBone],[ax,ay]=S(w.x,w.y),[bx,by]=S(w.x+w.a*w.len,w.y+w.c*w.len);ctx.strokeStyle="#5b9dff";ctx.lineWidth=1.5;
+ const tl=tool==="pose"?(w.len<8?"translate":"rotate"):tool;
+ if(tl==="rotate"){const r=Math.max(18,Math.hypot(bx-ax,by-ay));ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(ax,ay,r,0,7);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#5b9dff";ctx.beginPath();ctx.arc(bx,by,4.5,0,7);ctx.fill()}
+ else if(tl==="translate"){for(const [dx,dy,c] of [[34,0,"#ff6b6b"],[0,-34,"#5fd68f"]]){ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+dx,ay+dy);ctx.stroke()}}
+ else{ctx.fillStyle="#d681f2";ctx.fillRect(bx-5,by-5,10,10)}}
+function draw(){const cw=cv.width/dpr,ch=cv.height/dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
+ if(grid){const g=50*view.z;ctx.strokeStyle="#1a1e24";ctx.lineWidth=1;ctx.beginPath();for(let x=view.x%g;x<cw;x+=g){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,ch)}for(let y=view.y%g;y<ch;y+=g){ctx.moveTo(0,y+.5);ctx.lineTo(cw,y+.5)}ctx.stroke()}
+ ctx.strokeStyle="#3a4250";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,view.y);ctx.lineTo(cw,view.y);ctx.stroke();
+ const a=A();
+ if(onion&&a)for(const [dt,al] of [[-6,.13],[-3,.22],[3,.22],[6,.13]]){const tt=t+dt/FPS;if(tt<0||tt>a.duration)continue;drawFigure(world(pose(a,tt)),al,true)}
+ const W=world(pose(a,t));lastW=W;drawFigure(W,1);if(showBones)drawBones(W);drawGizmo(W)}
+
+// ===================== stage pointer =====================
+let drag=null;
+function toWorld(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left-view.x)/view.z,(view.y-(e.clientY-r.top))/view.z]}
+function hit(px,py){let best=null,bd=12/view.z;for(const b of [...rig.bones].reverse()){const w=lastW[b.name];
+ if(rig.styled&&b.name==="head"){const cx=w.x+w.a*w.len/2,cy=w.y+w.c*w.len/2,d=Math.hypot(px-cx,py-cy)-w.len/2;if(d<bd){bd=d;best=b.name}continue}
+ const dx=w.a*w.len,dy=w.c*w.len,L2=dx*dx+dy*dy;let u=L2?((px-w.x)*dx+(py-w.y)*dy)/L2:0;u=Math.max(0,Math.min(1,u));
+ const d=Math.hypot(px-(w.x+dx*u),py-(w.y+dy*u))-(rig.styled&&STYLE[b.name]?STYLE[b.name][0]/2:0)-(w.len?0:4);if(d<bd){bd=d;best=b.name}}return best}
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+cv.addEventListener("pointerdown",e=>{cv.focus({preventScroll:true});const [px,py]=toWorld(e),h=e.button===0?hit(px,py):null;cv.setPointerCapture(e.pointerId);
+ if(!h){drag={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:false};cv.style.cursor="grabbing";return}
+ selectBone(h);if(!A()){toast("Create or generate an animation first.");return}
+ const b=rig.map[h],mode=tool==="pose"?(b.length<8?"translate":"rotate"):tool;
+ setPlaying(false);drag={bone:h,mode,sx:px,sy:py,cx:e.clientX,start:val(h,mode),dirty:false};
+});
+cv.addEventListener("pointermove",e=>{
+ if(!drag){if(lastW){const [px,py]=toWorld(e);cv.style.cursor=hit(px,py)?"pointer":"default"}return}
+ if(drag.pan){const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;view.x=drag.vx+dx;view.y=drag.vy+dy;draw();return}
+ if(!drag.dirty){pushUndo();drag.dirty=true}
+ const [px,py]=toWorld(e),b=rig.map[drag.bone],P=b.parent?lastW[b.parent]:{a:1,b:0,c:0,d:1};
+ if(drag.mode==="translate"){const dx=px-drag.sx,dy=py-drag.sy,det=P.a*P.d-P.b*P.c||1;setKey(drag.bone,"translate",t,{x:r2(drag.start[0]+(P.d*dx-P.b*dy)/det),y:r2(drag.start[1]+(-P.c*dx+P.a*dy)/det)})}
+ else if(drag.mode==="scale"){const f=Math.max(.05,1+(e.clientX-drag.cx)/120);setKey(drag.bone,"scale",t,{x:r2(drag.start[0]*f),y:r2(e.shiftKey?drag.start[1]*f:drag.start[1])})}
+ else{const w=lastW[drag.bone],ang=Math.atan2(py-w.y,px-w.x)*180/Math.PI,pa=Math.atan2(P.c,P.a)*180/Math.PI,c0=val(drag.bone,"rotate");
+  let off=ang-pa-b.rotation;off=c0+(((off-c0)%360+540)%360-180);if(e.shiftKey)off=Math.round(off/15)*15;setKey(drag.bone,"rotate",t,{value:r2(off)})}
+ draw();updateProps();
+});
+function endStage(){if(!drag)return;if(drag.pan){cv.style.cursor="default";if(!drag.moved)selectBone(null)}else if(drag.dirty)commit();drag=null}
+cv.addEventListener("pointerup",endStage);cv.addEventListener("pointercancel",endStage);
+function zoomAt(f,mx,my){view.x=mx-(mx-view.x)*f;view.y=my-(my-view.y)*f;view.z*=f;$("zoomPct").textContent=Math.round(view.z*100)+"%";draw()}
+cv.addEventListener("wheel",e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$("zIn").onclick=()=>zoomAt(1.2,cv.width/dpr/2,cv.height/dpr/2);$("zOut").onclick=()=>zoomAt(1/1.2,cv.width/dpr/2,cv.height/dpr/2);
+$("bFit").onclick=()=>{fit();draw()};
+function setTool(tl){tool=tl;document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===tl));draw()}
+document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+
+// ===================== hierarchy & selection =====================
+function depth(b){let d=0,p=b.parent;while(p&&rig.map[p]){d++;p=rig.map[p].parent}return d}
+function renderTree(){const a=A();
+ $("tree").innerHTML=rig.bones.map(b=>`<button data-b="${esc(b.name)}" class="${b.name===selBone?"on":""}" style="padding-left:${6+depth(b)*12}px"><svg class="i bn"><use href="#i-bone"/></svg>${esc(b.name)}${a?.bones?.[b.name]?'<span class="kd"></span>':""}</button>`).join("");
+ $("boneSel").innerHTML=`<option value="">Select a bone…</option>`+rig.bones.map(b=>`<option value="${esc(b.name)}"${b.name===selBone?" selected":""}>${"\u2002".repeat(depth(b))}${esc(b.name)}</option>`).join("")}
+$("tree").onclick=e=>{const b=e.target.closest("[data-b]");if(b)selectBone(b.dataset.b)};
+$("boneSel").onchange=e=>selectBone(e.target.value||null);
+function selectBone(n){selBone=n||null;$("bdBone").textContent=selBone||"no bone selected";renderTree();renderProps();renderDS();draw()}
+
+// ===================== properties =====================
+const PROPS=[["rotate","Rotate",["value"],1],["translate","Move",["x","y"],1],["scale","Scale",["x","y"],.01]];
+function renderProps(){
+ $("pTitle").textContent=selBone?"Bone":"Bone";
+ if(!selBone){$("pBone").innerHTML='<div class="meta" style="margin:0 2px 14px">Click a body part on the stage or in the hierarchy to edit it.</div>';updateKeyInfo();return}
+ const b=rig.map[selBone];
+ $("pBone").innerHTML=PROPS.map(([ty,lab,f,st])=>`<div class="prow"><span class="pl" data-t="${ty}" data-st="${st}" title="Drag to scrub">${lab}</span>${f.map(k=>`<input type="number" step="${st}" id="p_${ty}_${k}" data-t="${ty}" data-k="${k}" aria-label="${lab} ${k}" ${f.length===1?"data-span":""}>`).join("")}<button class="kb" data-t="${ty}" title="Toggle ${lab.toLowerCase()} key at playhead"><svg class="i"><use href="#i-key"/></svg></button></div>`).join("")
+  +`<div class="meta">Values are relative to the setup pose. Parent: ${esc(b.parent||"none")} · length ${r2(b.length)}</div>`;
+ updateProps()}
+function updateProps(){if(!selBone||!$("p_rotate_value"))return updateKeyInfo();
+ for(const [ty,,f] of PROPS){const v=vals(selBone,ty);for(const k of f){const el=$(`p_${ty}_${k}`);if(el&&document.activeElement!==el)el.value=v[k]}
+  const kb=document.querySelector(`.kb[data-t=${ty}]`);const has=!!keyAt(selBone,ty,t);kb.classList.toggle("on",has);kb.classList.toggle("anim",!has&&!!track(selBone,ty)?.length)}
+ updateKeyInfo()}
+$("pBone").addEventListener("change",e=>{const el=e.target;if(!el.dataset.k||!A())return;pushUndo();const v=vals(selBone,el.dataset.t);v[el.dataset.k]=+el.value||0;setKey(selBone,el.dataset.t,t,v);commit();draw()});
+$("pBone").addEventListener("click",e=>{const kb=e.target.closest(".kb");if(!kb||!A())return;const ty=kb.dataset.t;pushUndo();const k=keyAt(selBone,ty,t);
+ if(k){const tr=track(selBone,ty);tr.splice(tr.indexOf(k),1);selKeys.delete(k)}else setKey(selBone,ty,t,vals(selBone,ty));commit();draw()});
+// label scrubbing
+let ps=null;
+$("pBone").addEventListener("pointerdown",e=>{const l=e.target.closest(".pl");if(!l||!A())return;l.setPointerCapture(e.pointerId);ps={ty:l.dataset.t,st:+l.dataset.st,x:e.clientX,v:vals(selBone,l.dataset.t),dirty:false}});
+$("pBone").addEventListener("pointermove",e=>{if(!ps)return;const d=(e.clientX-ps.x)*ps.st*(e.shiftKey?.2:1);if(!ps.dirty){pushUndo();ps.dirty=true;setPlaying(false)}
+ const v={...ps.v};for(const k in v)v[k]=r2(v[k]+d);setKey(selBone,ps.ty,t,v);updateProps();draw()});
+$("pBone").addEventListener("pointerup",()=>{if(ps?.dirty)commit();ps=null});
+
+// keys panel
+function targetKeys(){if(selKeys.size)return[...selKeys];if(!selBone||!A())return[];const B=A().bones[selBone]||{};return TYPES.flatMap(ty=>(B[ty]||[]).filter(k=>Math.abs(k.time-snap(t))<1e-4))}
+function updateKeyInfo(){const ks=targetKeys();const c=ks.length&&ks.every(k=>k.curve===ks[0].curve)?ks[0].curve:null;
+ document.querySelectorAll("#easeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.c===c));
+ $("keyInfo").textContent=selKeys.size?`${selKeys.size} key${selKeys.size>1?"s":""} selected in the timeline.`:ks.length?`${ks.length} key${ks.length>1?"s":""} on ${selBone} at this frame.`:"Select keys in the timeline, or park the playhead on a key.";}
+$("easeSeg").onclick=e=>{const b=e.target.closest("[data-c]");const ks=targetKeys();if(!b||!ks.length){toast("Select some keys first.");return}pushUndo();ks.forEach(k=>k.curve=b.dataset.c);commit();toast(`Set ${ks.length} key${ks.length>1?"s":""} to ${b.dataset.c}.`)};
+function keyBone(){if(!A())return;if(!selBone){toast("Select a bone to key.");return}pushUndo();for(const ty of TYPES){const cur=vals(selBone,ty);const isDef=ty==="rotate"?cur.value===0:ty==="scale"?cur.x===1&&cur.y===1:cur.x===0&&cur.y===0;if(track(selBone,ty)?.length||!isDef||ty==="rotate")setKey(selBone,ty,t,cur)}commit();draw();toast(`Keyed ${selBone} at frame ${Math.round(t*FPS)}.`)}
+$("bKeyAll").onclick=keyBone;
+function delKeys(){const ks=targetKeys();if(!ks.length){toast("No keys selected.");return}pushUndo();const a=A();for(const B of Object.values(a.bones))for(const ty in B)B[ty]=B[ty].filter(k=>!ks.includes(k));selKeys.clear();commit();draw();toast(`Deleted ${ks.length} key${ks.length>1?"s":""}.`)}
+$("bDelKeys").onclick=delKeys;
+
+// pose tools
+function copyPose(){if(!A())return;poseClip={};for(const b of rig.bones)poseClip[b.name]=Object.fromEntries(TYPES.map(ty=>[ty,vals(b.name,ty)]));toast(`Copied pose at frame ${Math.round(t*FPS)}.`)}
+function pastePose(){if(!poseClip||!A()){toast("Copy a pose first.");return}pushUndo();for(const [bn,P] of Object.entries(poseClip)){if(!rig.map[bn])continue;for(const ty of TYPES){const v=P[ty],def=ty==="rotate"?v.value===0:ty==="scale"?v.x===1&&v.y===1:v.x===0&&v.y===0;if(track(bn,ty)?.length||!def)setKey(bn,ty,t,v)}}commit();draw();toast(`Pasted pose at frame ${Math.round(t*FPS)}.`)}
+$("bCopyPose").onclick=copyPose;$("bPastePose").onclick=pastePose;
+$("bMirror").onclick=()=>{if(!A())return;const pairs=rig.bones.filter(b=>b.name.includes("_front")).map(b=>[b.name,b.name.replace("_front","_back")]).filter(([,o])=>rig.map[o]);
+ if(!pairs.length){toast("Mirror needs bones named *_front / *_back.",1);return}pushUndo();
+ for(const [f,bk] of pairs)for(const ty of TYPES){const vf=vals(f,ty),vb=vals(bk,ty);if(track(f,ty)?.length||track(bk,ty)?.length){setKey(f,ty,t,vb);setKey(bk,ty,t,vf)}}commit();draw();toast("Mirrored front and back limbs at this frame.")};
+$("bResetBone").onclick=()=>{if(!selBone||!A()?.bones[selBone]){toast("This bone has no keys.");return}pushUndo();delete A().bones[selBone];selKeys.clear();commit();draw();toast(`Removed all keys from ${selBone}.`)};
+
+// ===================== animation list & info =====================
+function renderAnimSel(){$("animSel").innerHTML=anims.length?anims.map((a,i)=>`<option value="${i}"${i===cur?" selected":""}>${esc(a.name)}</option>`).join(""):`<option>No animations</option>`;$("bdAnim").textContent=A()?.name||"–";$("empty").classList.toggle("on",!A())}
+function renderAnimInfo(){const a=A();for(const id of ["aName","aDur"])$(id).disabled=!a;if(!a){$("aStats").textContent="";$("aFrames").textContent="";return}
+ if(document.activeElement!==$("aName"))$("aName").value=a.name;if(document.activeElement!==$("aDur"))$("aDur").value=r2(a.duration);$("aFrames").textContent=`${Math.round(a.duration*FPS)} frames`;
+ const nb=Object.keys(a.bones).length,nk=Object.values(a.bones).reduce((s,B)=>s+Object.values(B).reduce((u,k)=>u+k.length,0),0);$("aStats").textContent=`${nb} animated bone${nb===1?"":"s"} · ${nk} keys`;$("tcN").textContent=Math.round(a.duration*FPS)}
+$("animSel").onchange=e=>{cur=+e.target.value;t=0;selKeys.clear();refreshAll();setPlaying(true)};
+const uniq=n=>{let s=n,i=2;while(anims.some(a=>a.name===s))s=n+"_"+i++;return s};
+$("aName").onchange=e=>{const a=A();const v=e.target.value.trim().replace(/\s+/g,"_");if(!a||!v||v===a.name){renderAnimInfo();return}pushUndo();a.name=uniq(v);renderAnimSel();commit()};
+$("aDur").onchange=e=>{const a=A();if(!a)return;pushUndo();a.duration=Math.max(.1,Math.min(60,+e.target.value||1));t=Math.min(t,a.duration);refreshAll();save()};
+$("animMenuBtn").onclick=e=>{e.stopPropagation();$("animMenu").classList.toggle("open")};
+addEventListener("click",e=>{if(!e.target.closest(".anim"))$("animMenu").classList.remove("open")});
+let nameCb=null;
+function askName(title,init,cb){$("nameTitle").textContent=title;$("nameIn").value=init;nameCb=cb;$("dlgName").showModal();$("nameIn").select()}
+$("nameForm").onsubmit=()=>{const v=$("nameIn").value.trim().replace(/\s+/g,"_");if(v&&nameCb)nameCb(v)};
+$("animMenu").onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;$("animMenu").classList.remove("open");const a=A();
+ switch(b.dataset.a){
+  case"new":askName("New animation","untitled",v=>{pushUndo();anims.push({name:uniq(v),duration:1,bones:{}});cur=anims.length-1;t=0;refreshAll();save();toast("Blank animation ready: select a bone and drag to pose it.")});break;
+  case"dup":if(!a)return;pushUndo();{const c=JSON.parse(JSON.stringify(a));c.name=uniq(a.name+"_copy");anims.push(c);cur=anims.length-1}refreshAll();save();break;
+  case"ren":if(!a)return;askName("Rename animation",a.name,v=>{if(v===a.name)return;pushUndo();a.name=uniq(v);refreshAll();save()});break;
+  case"loop":if(!a)return;makeLoop();break;
+  case"del":if(!a)return;$("cfBody").textContent=`“${a.name}” and its ${Object.keys(a.bones).length} animated bones will be removed. You can undo this.`;$("dlgConfirm").showModal();break}};
+$("cfOk").onclick=()=>{$("dlgConfirm").close();pushUndo();anims.splice(cur,1);cur=Math.max(0,cur-1);t=0;selKeys.clear();refreshAll();save()};
+function makeLoop(){const a=A();if(!a)return;pushUndo();let n=0;for(const [bn,B] of Object.entries(a.bones))for(const ty in B){if(!B[ty].length)continue;const v0=vals(bn,ty,0);setKey(bn,ty,0,v0);setKey(bn,ty,a.duration,v0);n++}commit();draw();toast(`Loop closed on ${n} track${n===1?"":"s"}: the last frame now matches the first.`)}
+
+// ===================== dopesheet =====================
+let groups=[],keyTrack=new Map();
+function renderDS(){const a=A(),el=$("dsin");if(!a){el.innerHTML='<div class="dsempty">No animation. Generate one with Claude or create a blank one from the ⋯ menu.</div>';return}
+ const D=a.duration,F=Math.max(1,Math.round(D*FPS)),pct=x=>(x/D*100).toFixed(3)+"%";groups=[];keyTrack=new Map();
+ const step=F<=30?5:F<=90?10:F<=300?30:60,minor=F<=90?1:5;let tk="";for(let f=0;f<=F;f+=minor)tk+=f%step===0?`<span class="tick mj" style="left:${(f/F*100).toFixed(3)}%">${f}</span>`:`<span class="tick" style="left:${(f/F*100).toFixed(3)}%"></span>`;
+ const dia=(keys,types)=>{const i=groups.push(keys)-1,on=keys.every(k=>selKeys.has(k)),ty=types.size>1?"mix":[...types][0],st=keys.every(k=>k.curve==="stepped");return`<i class="dk ${ty}${on?" on":""}${st?" stepped":""}" data-g="${i}" style="left:${pct(keys[0].time)}"></i>`};
+ const sum=new Map(),rows=[];
+ for(const b of rig.bones){const B=a.bones[b.name];if(!B&&b.name!==selBone)continue;const byT=new Map();
+  for(const ty of TYPES)for(const k of B?.[ty]||[]){keyTrack.set(k,B[ty]);const kt=k.time.toFixed(4);for(const m of [byT,sum]){if(!m.has(kt))m.set(kt,{keys:[],types:new Set()});const g=m.get(kt);g.keys.push(k);g.types.add(ty)}}
+  rows.push([b.name,byT,B])}
+ let h=`<div class="dr rul"><div class="lb">Frame</div><div class="tk" data-scrub>${tk}</div></div>`;
+ h+=`<div class="dr sum"><div class="lb">Summary</div><div class="tk">${[...sum.values()].map(g=>dia(g.keys,g.types)).join("")}</div></div>`;
+ for(const [n,byT,B] of rows){h+=`<div class="dr${n===selBone?" sel":""}"><div class="lb" data-b="${esc(n)}">${esc(n)}</div><div class="tk" data-b="${esc(n)}">${[...byT.values()].map(g=>dia(g.keys,g.types)).join("")}</div></div>`;
+  if(n===selBone&&B)for(const ty of TYPES)if(B[ty]?.length)h+=`<div class="dr sub sel"><div class="lb" data-b="${esc(n)}">${ty}</div><div class="tk">${B[ty].map(k=>dia([k],new Set([ty]))).join("")}</div></div>`}
+ if(!rows.length)h+=`<div class="dsempty">No keys yet. Select a bone and drag it on the stage, or press K.</div>`;
+ el.innerHTML=h+`<div class="phl"><div class="ph" id="ph"></div></div>`;placePH()}
+function placePH(){const a=A();$("tcF").textContent=Math.round(t*FPS);$("tcS").textContent=t.toFixed(2);const ph=$("ph");if(a&&ph)ph.style.left=(t/a.duration*100)+"%"}
+let dd=null;
+function trackRect(){return document.querySelector(".rul .tk").getBoundingClientRect()}
+function seek(x){const a=A();if(!a)return;const r=trackRect();t=snap(Math.max(0,Math.min(1,(x-r.left)/r.width))*a.duration);placePH();updateProps();draw()}
+$("ds").addEventListener("pointerdown",e=>{const a=A();if(!a)return;const lb=e.target.closest(".lb[data-b]");if(lb){selectBone(lb.dataset.b);return}
+ const d=e.target.closest(".dk");$("ds").setPointerCapture(e.pointerId);setPlaying(false);
+ if(d){const g=groups[+d.dataset.g];if(e.shiftKey){const all=g.every(k=>selKeys.has(k));g.forEach(k=>all?selKeys.delete(k):selKeys.add(k))}else if(!g.every(k=>selKeys.has(k)))selKeys=new Set(g);
+  const ks=[...selKeys];dd={keys:ks,orig:ks.map(k=>k.time),x0:e.clientX,w:trackRect().width,moved:false,g};renderDS();updateKeyInfo();return}
+ if(e.target.closest(".tk")){if(!e.shiftKey&&selKeys.size){selKeys.clear();renderDS();updateKeyInfo()}const row=e.target.closest(".tk[data-b]");if(row&&row.dataset.b!==selBone)selectBone(row.dataset.b);dd={scrub:true};seek(e.clientX)}});
+$("ds").addEventListener("pointermove",e=>{if(!dd)return;if(dd.scrub){seek(e.clientX);return}const a=A(),F=Math.round(a.duration*FPS),df=Math.round((e.clientX-dd.x0)/dd.w*F);
+ if(!dd.moved&&df===0)return;if(!dd.moved){pushUndo();dd.moved=true}
+ const lo=Math.min(...dd.orig),hi=Math.max(...dd.orig),d=Math.max(-lo,Math.min(a.duration-hi,df/FPS));dd.keys.forEach((k,i)=>k.time=r2(snap(dd.orig[i]+d)));renderDS();updateProps()});
+$("ds").addEventListener("pointerup",()=>{if(!dd)return;if(dd.moved){const moved=new Set(dd.keys);for(const tr of new Set(dd.keys.map(k=>keyTrack.get(k)).filter(Boolean))){tr.sort((p,q)=>p.time-q.time);for(let i=tr.length-1;i>0;i--)if(Math.abs(tr[i].time-tr[i-1].time)<1e-4)tr.splice(moved.has(tr[i])?i-1:i,1)}commit();draw();toast(`Moved ${dd.keys.length} key${dd.keys.length>1?"s":""}.`)}
+ else if(dd.g){t=dd.g[0].time;placePH();updateProps();draw()}dd=null});
+
+// ===================== transport =====================
+function setPlaying(p){playing=p&&!!A();if(playing&&A()&&t>=A().duration-1e-6)t=0;$("bPlay").innerHTML=`<svg class="i"><use href="#i-${playing?"pause":"play"}"/></svg>`;$("bPlay").setAttribute("aria-label",playing?"Pause":"Play")}
+const go=x=>{const a=A();if(!a)return;setPlaying(false);t=Math.max(0,Math.min(a.duration,snap(x)));placePH();updateProps();draw()};
+function keyTimes(){const s=new Set();for(const B of Object.values(A()?.bones||{}))for(const ty in B)for(const k of B[ty])s.add(r2(k.time));return[...s].sort((a,b)=>a-b)}
+const nextKey=()=>{const n=keyTimes().find(x=>x>t+1e-4);if(n!=null)go(n)},prevKey=()=>{const p=keyTimes().reverse().find(x=>x<t-1e-4);if(p!=null)go(p)};
+$("bPlay").onclick=()=>setPlaying(!playing);$("bFirst").onclick=()=>go(0);$("bLast").onclick=()=>go(A()?.duration||0);
+$("bPrevF").onclick=()=>go(t-1/FPS);$("bNextF").onclick=()=>go(t+1/FPS);$("bPrevK").onclick=prevKey;$("bNextK").onclick=nextKey;
+const toggleLoop=()=>{loopOn=!loopOn;$("bLoop").setAttribute("aria-pressed",loopOn)};$("bLoop").onclick=toggleLoop;
+$("vBones").onchange=e=>{showBones=e.target.checked;draw()};$("vOnion").onchange=e=>{onion=e.target.checked;draw()};$("vGrid").onchange=e=>{grid=e.target.checked;draw()};
+$("bUndo").onclick=doUndo;$("bRedo").onclick=doRedo;
+addEventListener("keydown",e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector("dialog[open]");const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+ if(mod&&k==="z"&&!typing){e.preventDefault();e.shiftKey?doRedo():doUndo();return}if(mod&&k==="y"&&!typing){e.preventDefault();doRedo();return}
+ if(typing)return;
+ if(mod&&k==="c"&&document.activeElement===cv){e.preventDefault();copyPose();return}if(mod&&k==="v"&&document.activeElement===cv){e.preventDefault();pastePose();return}
+ if(mod)return;
+ const m={" ":()=>setPlaying(!playing),arrowleft:()=>e.shiftKey?prevKey():go(t-1/FPS),arrowright:()=>e.shiftKey?nextKey():go(t+1/FPS),home:()=>go(0),end:()=>go(A()?.duration||0),
+  v:()=>setTool("pose"),r:()=>setTool("rotate"),t:()=>setTool("translate"),s:()=>setTool("scale"),k:keyBone,delete:delKeys,backspace:delKeys,f:()=>{fit();draw()},
+  o:()=>{onion=!onion;$("vOnion").checked=onion;draw()},l:toggleLoop,escape:()=>{selKeys.clear();selectBone(null)},"?":()=>$("dlgHelp").showModal()};
+ if(m[k]){e.preventDefault();m[k]()}});
+$("bHelp").onclick=()=>$("dlgHelp").showModal();
+document.querySelectorAll("dialog").forEach(d=>{d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close]"))d.close()})});
+
+// ===================== sanitize =====================
+function cleanAnim(o,fallback){const num=(v,d=0)=>Number.isFinite(+v)?+v:d;
+ const a={name:String(o.name||fallback||"animation").replace(/[^\w-]+/g,"_").slice(0,40)||"animation",duration:Math.max(.1,Math.min(60,num(o.duration,1))),bones:{}};let mx=0;
+ for(const [bn,B] of Object.entries(o.bones||{})){if(!rig.map[bn]||!B)continue;const out={};
+  for(const ty of TYPES){if(!Array.isArray(B[ty]))continue;
+   const ks=B[ty].map(k=>{const q={time:r2(snap(Math.max(0,num(k.time)))),curve:["linear","stepped","smooth"].includes(k.curve)?k.curve:"smooth"};if(ty==="rotate")q.value=r2(num(k.value??k.angle));else{q.x=r2(num(k.x,ty==="scale"?1:0));q.y=r2(num(k.y,ty==="scale"?1:0))}mx=Math.max(mx,q.time);return q})
+    .sort((p,q)=>p.time-q.time).filter((k,i,arr)=>!i||k.time-arr[i-1].time>1e-4);if(ks.length)out[ty]=ks}
+  if(Object.keys(out).length)a.bones[bn]=out}
+ a.duration=r2(Math.max(a.duration,mx||.1));return a}
+
+// ===================== Claude =====================
+let sampleFn=null,ctrl=null,LOCAL=false,EXPORT_PATH="",genTimer=null;
+const rigDescription=()=>rig.bones.map(b=>`- ${b.name}: parent ${b.parent||"none"}, length ${r2(b.length)}, setup rotation ${r2(b.rotation)}°, setup position (${r2(b.x)}, ${r2(b.y)})`).join("\n");
+function buildPrompt(text,edit){return`You are an expert Spine 2D skeletal animator. Create a keyframed animation for this exact skeleton.
+
+SKELETON (Spine conventions: y axis points up, rotations in degrees counter-clockwise, each bone is relative to its parent):
+${rigDescription()}
+${rig.styled?"\n"+HINTS+"\n":""}
+TIMELINE SEMANTICS (identical to the Spine runtime):
+- rotate key "value" is an OFFSET in degrees added to the bone's setup rotation (0 = setup pose).
+- translate key x,y are OFFSETS in pixels added to the setup position, in the parent bone's space.
+- scale key x,y MULTIPLY the setup scale (1 = unchanged).
+- "curve" on a key describes the segment to the NEXT key: "smooth" (ease in-out), "linear" or "stepped" (hold).
+
+REQUEST: ${text}
+${edit&&A()?`\nMODIFY this existing animation (keep its name unless the request implies otherwise, keep what works, change what the request asks):\n${JSON.stringify(A())}\n`:""}
+Animation craft: use anticipation, overlap and follow-through; offset secondary bones (head, forearms, feet) by a few frames; keep poses physically plausible; key every bone that should move; for looping cycles make the last key equal the first key at time = duration. Times in seconds, on multiples of 1/30 (30 fps). Typical durations 0.6–3 s.
+
+Return ONLY a JSON object, no prose, in exactly this shape:
+{"name":"snake_case_name","duration":1.0,"bones":{"bone_name":{"rotate":[{"time":0,"value":0,"curve":"smooth"}],"translate":[{"time":0,"x":0,"y":0,"curve":"smooth"}],"scale":[{"time":0,"x":1,"y":1,"curve":"smooth"}]}}}
+Omit timelines a bone doesn't need. Use only bone names from the skeleton above.`}
+function setMode(m){mode=m;document.querySelectorAll(".seg [data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===m))}
+document.querySelectorAll(".seg [data-m]").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+const pr=$("prompt");const grow=()=>{pr.style.height="auto";pr.style.height=Math.min(pr.scrollHeight,72)+"px"};pr.addEventListener("input",grow);
+pr.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("ask").requestSubmit()}});
+$("ideas").insertAdjacentHTML("beforeend",IDEAS.map(([l],i)=>`<button type="button" data-i="${i}">${esc(l)}</button>`).join(""));
+$("ideas").onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;pr.value=IDEAS[+b.dataset.i][1];grow();setMode("new");if(sampleFn)$("ask").requestSubmit();else pr.focus()};
+$("ask").onsubmit=async e=>{e.preventDefault();const text=pr.value.trim();if(!text){toast("Describe a motion first.",1);pr.focus();return}if(!sampleFn||ctrl)return;
+ const edit=mode==="edit"&&!!A();ctrl=new AbortController();$("overTxt").textContent=(edit?"Editing “"+A().name+"”: ":"")+text;$("over").classList.add("on");$("bGen").disabled=true;setPlaying(false);{const t0=Date.now();$("overSec").textContent="";genTimer=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);$("overSec").textContent=`${s}s${LOCAL?" · running claude -p in your project":""}`},1000)}
+ try{const v=await sampleFn.json(buildPrompt(text,edit),{signal:ctrl.signal,modelTier:"complex"});const a=cleanAnim(v||{},"generated");
+  if(!Object.keys(a.bones).length)throw{message:"the answer had no usable bone keys. Try rephrasing."};
+  pushUndo();if(edit){if(a.name!==A().name)a.name=uniq(a.name);anims[cur]=a}else{a.name=uniq(a.name);anims.push(a);cur=anims.length-1}
+  t=0;selKeys.clear();refreshAll();save();setPlaying(true);const nk=Object.values(a.bones).reduce((s,B)=>s+Object.values(B).reduce((u,k)=>u+k.length,0),0);
+  toast(`${edit?"Updated":"Created"} “${a.name}”: ${Object.keys(a.bones).length} bones, ${nk} keys, ${r2(a.duration)} s. Undo with Ctrl+Z.`)}
+ catch(err){toast(err?.name==="AbortError"||err?.code==="aborted"?"Generation stopped.":err?.code==="rate_limited"?"Claude is rate-limited right now; try again in a minute.":err?.code==="not_granted"?"Claude access wasn't granted for this page.":"Couldn't generate: "+(err?.message||"unknown error"),1)}
+ finally{clearInterval(genTimer);ctrl=null;$("over").classList.remove("on");$("bGen").disabled=!sampleFn}};
+$("bStop").onclick=()=>ctrl&&ctrl.abort();
+
+// ===================== Spine JSON export / import =====================
+function bezier(a,b,f){const dt=b.time-a.time,t1=a.time+dt*.42,t2=a.time+dt*.58,o=[];for(const k of f)o.push(r2(t1),a[k],r2(t2),b[k]);return o}
+function exportSpine(){
+ const bones=rig.bones.map(b=>{const o={name:b.name};if(b.parent)o.parent=b.parent;if(b.length)o.length=r2(b.length);if(b.rotation)o.rotation=r2(b.rotation);if(b.x)o.x=r2(b.x);if(b.y)o.y=r2(b.y);if(b.scaleX!==1)o.scaleX=b.scaleX;if(b.scaleY!==1)o.scaleY=b.scaleY;return o});
+ const order=rig.styled?DRAW_ORDER:rig.bones.filter(b=>b.length).map(b=>b.name),slots=order.map(n=>({name:n,bone:n,attachment:n})),att={};
+ for(const n of order){const b=rig.map[n],w=rig.styled?(STYLE[n][0]||b.length):10;att[n]={[n]:{x:r2(b.length/2),width:Math.max(2,Math.round(b.length)),height:Math.max(2,Math.round(n==="head"?b.length:w))}}}
+ const animations={};for(const a of anims){const ab={};for(const [bn,B] of Object.entries(a.bones)){const o={};
+  for(const [ty,f] of [["rotate",["value"]],["translate",["x","y"]],["scale",["x","y"]]]){const ks=B[ty];if(!ks)continue;
+   o[ty]=ks.map((k,i)=>{const q={};if(k.time)q.time=r2(k.time);for(const x of f){const v=k[x];if(ty==="scale"?v!==1:v!==0)q[x]=v}const nx=ks[i+1];if(nx&&k.curve==="stepped")q.curve="stepped";else if(nx&&k.curve==="smooth")q.curve=bezier(k,nx,f);return q})}ab[bn]=o}animations[a.name]={bones:ab}}
+ return{skeleton:{hash:"",spine:"4.1.24",x:-120,y:0,width:240,height:240,images:"./images/",audio:""},bones,slots,skins:[{name:"default",attachments:att}],animations}}
+let dl=null;
+$("bExport").onclick=()=>{$("exB").textContent=rig.bones.length;$("exA").textContent=anims.length;$("exK").textContent=anims.reduce((s,a)=>s+Object.values(a.bones).reduce((u,B)=>u+Object.values(B).reduce((v,k)=>v+k.length,0),0),0);$("bDownload").disabled=!dl&&!LOCAL;$("bDownload").title=dl||LOCAL?"":"Downloads aren't available in this view";$("dlgExport").showModal()};
+$("bDownload").onclick=async()=>{if(LOCAL){try{const r=await fetch("api/export",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(exportSpine(),null,2)});const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||r.statusText);$("dlgExport").close();toast(`Saved ${j.path} in your project.`)}catch(e){toast("Couldn't save: "+e.message,1)}return}try{await dl.save({filename:"skeleton.json",data:JSON.stringify(exportSpine(),null,2)});$("dlgExport").close();toast("Saved skeleton.json. In Spine: File → Import Data.")}catch{toast("Download was cancelled or refused; Copy JSON still works.",1)}};
+$("bCopyJson").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(exportSpine(),null,2));toast("Copied Spine JSON to the clipboard.")}catch{toast("Clipboard is blocked here; use Download.",1)}};
+function importSpine(txt){let j;try{j=JSON.parse(txt)}catch{toast("That isn't valid JSON.",1);return}
+ if(!Array.isArray(j.bones)||!j.bones.length){toast("No bones found: is this a Spine skeleton JSON export?",1);return}
+ pushUndo();const isDef=j.bones.length===DEFAULT_BONES.length&&DEFAULT_BONES.every((b,i)=>j.bones[i]?.name===b.name);rig=makeRig(j.bones,isDef);
+ const list=[];for(const [name,An] of Object.entries(j.animations||{})){const o={name,duration:.1,bones:{}};
+  for(const [bn,B] of Object.entries(An.bones||{})){const ob={};for(const ty of TYPES){if(!Array.isArray(B[ty]))continue;
+   ob[ty]=B[ty].map(k=>({time:k.time||0,value:k.value??k.angle??0,x:k.x??(ty==="scale"?1:0),y:k.y??(ty==="scale"?1:0),curve:k.curve==="stepped"?"stepped":(k.curve!=null||k.c1!=null)?"smooth":"linear"}))}o.bones[bn]=ob}list.push(cleanAnim(o,name))}
+ anims=list;cur=0;t=0;selBone=null;selKeys.clear();$("dlgImport").close();fit();refreshAll();save();
+ toast(`Imported ${rig.bones.length} bones and ${list.length} animation${list.length===1?"":"s"}${j.skeleton?.spine?` (Spine ${String(j.skeleton.spine).slice(0,10)})`:""}.`)}
+$("bImport").onclick=()=>$("dlgImport").showModal();
+$("file").onchange=async e=>{const f=e.target.files[0];if(f)importSpine(await f.text());e.target.value=""};
+const drop=$("drop");drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over")});drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+drop.addEventListener("drop",async e=>{e.preventDefault();drop.classList.remove("over");const f=e.dataTransfer.files[0];if(f)importSpine(await f.text())});
+$("bPaste").onclick=()=>{if(!$("paste").value.trim()){toast("Paste a Spine JSON export first.",1);return}importSpine($("paste").value)};
+$("bResetRig").onclick=()=>{pushUndo();rig=makeRig(DEFAULT_BONES,true);anims=presets();cur=1;t=0;selBone=null;selKeys.clear();$("dlgImport").close();fit();refreshAll();save();toast("Default character and starter animations restored.")};
+
+// ===================== persistence & boot =====================
+const snapshot=()=>({bones:rig.bones,styled:rig.styled,anims,cur});
+let pushT=null;
+function save(){try{localStorage.setItem("spineAnimator.v1",JSON.stringify(snapshot()))}catch{}if(LOCAL){clearTimeout(pushT);pushT=setTimeout(pushServer,600)}}
+function pushServer(){fetch("api/project",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(snapshot(),null,1)}).catch(()=>toast("Couldn't autosave to the project: is the server still running?",1))}
+async function loadServerProject(){try{const r=await fetch("api/project",{cache:"no-store"});if(r.ok){const d=await r.json();if(Array.isArray(d.bones)&&Array.isArray(d.anims)){rig=makeRig(d.bones,d.styled);anims=d.anims;cur=Math.min(d.cur|0,Math.max(0,anims.length-1));t=0;selBone=null;selKeys.clear();undoS=[];redoS=[];fit();refreshAll();return}}pushServer()}catch{}}
+function refreshAll(){renderAnimSel();renderAnimInfo();renderTree();renderProps();renderDS();draw()}
+function start(hot){
+ let d=hot&&hot.bones?hot:null;if(!d){try{d=JSON.parse(localStorage.getItem("spineAnimator.v1")||"null")}catch{}}
+ if(d&&Array.isArray(d.bones)&&Array.isArray(d.anims)){rig=makeRig(d.bones,d.styled);anims=d.anims;cur=Math.min(d.cur|0,Math.max(0,anims.length-1))}else{rig=makeRig(DEFAULT_BONES,true);anims=presets();cur=1}
+ fit();refreshAll();setPlaying(true);
+ try{if(!localStorage.getItem("spineAnimator.hint"))$("hint").hidden=false}catch{$("hint").hidden=false}
+ let last=performance.now(),lp=0;
+ const loop=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;const a=A();
+  if(playing&&a){t+=dt*+$("speed").value;if(t>=a.duration){if(loopOn)t%=a.duration;else{t=a.duration;setPlaying(false)}}placePH();draw();if(now-lp>120){lp=now;updateProps()}}
+  requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+$("hintX").onclick=()=>{$("hint").hidden=true;try{localStorage.setItem("spineAnimator.hint","1")}catch{}};
+let fitted=false;new ResizeObserver(()=>{if(!rig)return;const cw0=cv.width;resize();if(!fitted||!cw0){fit();fitted=true}draw()}).observe(cv);
+window.claude?.hot?.snapshot?.(()=>snapshot());
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+const setGen=(label,ok,title="")=>{$("bGen").textContent=label;$("bGen").disabled=!ok;$("bGen").title=title};
+(async()=>{
+ // 1) Local mode: served by spine-animator/server.mjs, generating with the user's Claude Code CLI
+ try{const r=await fetch("api/health",{cache:"no-store"});if(r.ok){const h=await r.json();if(h&&h.app==="spine-animator"){LOCAL=true;EXPORT_PATH=h.exportPath||"";
+  $("srcPill").textContent=h.claude?"Claude Code":"Claude Code missing";$("srcPill").title=h.claude?`claude ${h.claude} · ${h.root}`:"";$("srcPill").hidden=false;
+  $("exStep").innerHTML=`Click <b>Save to project</b>: it writes <b>${esc(EXPORT_PATH)}</b>.`;$("bDownload").lastChild.textContent="Save to project";
+  await loadServerProject();
+  if(h.claude){sampleFn={json:async(p,o)=>{const r=await fetch("api/generate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:p}),signal:o.signal});const j=await r.json().catch(()=>({error:"bad response from the local server"}));if(!r.ok||j.error)throw{message:j.error||("HTTP "+r.status)};return j.animation}};setGen("Generate",true,"Runs your local Claude Code (claude -p)")}
+  else{setGen("Claude Code missing",false,"Install Claude Code, run `claude` once to sign in, then restart pnpm animator");toast("Claude Code CLI wasn't found. Install it, sign in, then restart `pnpm animator`.",1)}
+  return}}}catch{}
+ // 2) claude.ai artifact mode
+ if(!window.claude?.use){setGen("Claude unavailable",false,"Run `pnpm animator` in your project to generate with Claude Code");return}
+ try{const s=await window.claude.use("sample");if(s){sampleFn={json:(p,o)=>s.json(p,{...o,modelTier:"complex"})};setGen("Generate",true)}else setGen("Claude unavailable",false)}catch{setGen("Claude unavailable",false)}
+})();
+(async()=>{try{dl=await window.claude?.use?.("downloads")||null}catch{dl=null}})();
+}
+</script>
+</body>
+</html>
